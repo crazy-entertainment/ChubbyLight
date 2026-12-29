@@ -94,7 +94,7 @@ SetupFrame {
         case "collect": return [qsTr("Getting the features"), progress < 0 ? qsTr("Checking what is already here.") : origin ? qsTr("From %1.").arg(origin) : qsTr("From the internet."), ""]
         case "missing": return [qsTr("Something is missing"), problem.broken ? qsTr("The files can’t be put together. Check the free space on this PC.") : problem.offline
                                 ? qsTr("Can’t get %1. Check the connection, or choose a file that has it, such as ChubbyLightSetup.exe.").arg(catalog.names(problem.missing).join(", "))
-                                : qsTr("%1 isn’t available for this version yet. Choose a file that has it, or go back and leave it out.").arg(catalog.names(problem.missing).join(", ")), qsTr("Try again")]
+                                : qsTr("Can’t find %1 for this version. Choose a file that has it, or go back and leave it out.").arg(catalog.names(problem.missing).join(", ")), qsTr("Try again")]
         case "knock": return [qsTr("Say yes on %1").arg(host), qsTr("%1 now asks whether %2 may join your Hive.").arg(host).arg(device), ""]
         case "rejoin": return [qsTr("Rejoin the Hive?"), qsTr("If the Hive accepts this PC, it will get a new device key. Your local access rules will stay in place."), qsTr("Rejoin Hive")]
         case "welcome": return [qsTr("Add %1?").arg(device), qsTr("ChubbyLight is on this PC. It asks %1 whether it may join that Hive.").arg(host), qsTr("Join Hive")]

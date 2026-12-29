@@ -57,5 +57,5 @@ private:
     QList<std::pair<qint64, qint64>> wanted;
     qint64 all = 0, done = 0, size = 0;
     int mask = 0, missing = 0, asked = 0, written = 0;
-    bool offline = false;
+    bool offline = false, again = false;
 };

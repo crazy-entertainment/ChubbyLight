@@ -117,8 +117,10 @@ void Components::download()
     // Most of it stays empty, and Windows doesn't have to fill that.
     DWORD count = 0;
     DeviceIoControl(reinterpret_cast<HANDLE>(_get_osfhandle(part->handle())), FSCTL_SET_SPARSE, nullptr, 0, nullptr, 0, &count, nullptr);
-    size = 0;
-    get(-tail, tail, [this] {
+    size = all = 0;
+    again = false;
+    // GitHub only gives the end of a file to someone who knows how long it is. The first byte says that.
+    get(0, 1, [this] { const auto count = qMin(tail, size); get(size - count, count, [this] {
         // Which bytes these features are in this file. Runner.exe doesn't read what someone can still write to.
         part->close();
         // A newer version has nothing in common with what is here.
@@ -136,7 +138,7 @@ void Components::download()
             for (const auto &[start, count] : wanted) all += count;
             fetchParts();
         });
-    });
+    }); });
 }
 
 void Components::fetchParts()
@@ -151,11 +153,11 @@ void Components::fetchParts()
     get(start, count, [this] { fetchParts(); });
 }
 
-// A negative start counts from the end. Every answer has to be about the same file and as long as it says.
+// Every answer has to be about the same file and as long as it says.
 void Components::get(qint64 start, qint64 count, std::function<void()> next)
 {
     QNetworkRequest request{QUrl(address)};
-    request.setRawHeader("Range", start < 0 ? "bytes=" + QByteArray::number(start) : "bytes=" + QByteArray::number(start) + "-" + QByteArray::number(start + count - 1));
+    request.setRawHeader("Range", "bytes=" + QByteArray::number(start) + "-" + QByteArray::number(start + count - 1));
     request.setRawHeader("Accept-Encoding", "identity");
     request.setHeader(QNetworkRequest::UserAgentHeader, "ChubbyLight");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -170,7 +172,7 @@ void Components::get(qint64 start, qint64 count, std::function<void()> next)
             const auto status = got->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (status == 206 && range.hasMatch()) {
                 const qint64 first = range.captured(1).toLongLong(), last = range.captured(2).toLongLong(), total = range.captured(3).toLongLong();
-                if ((size && total != size) || total > 2'000'000'000 || last >= total || (start >= 0 ? first != start || last != start + count - 1 : last != total - 1)) return got->abort();
+                if ((size && total != size) || total > 2'000'000'000 || last >= total || first != start || last != start + count - 1) return got->abort();
                 size = total;
                 now->at = first;
                 now->left = last - first + 1;
@@ -181,19 +183,25 @@ void Components::get(qint64 start, qint64 count, std::function<void()> next)
         if (data.size() > now->left || !part->seek(now->at) || part->write(data) != data.size()) return got->abort();
         now->at += data.size();
         now->left -= data.size();
-        if (start >= 0) {
+        if (all) {  // Not while it reads what is in the file.
             done += data.size();
             emit progress(done, all);
         }
     };
     connect(got, &QNetworkReply::readyRead, this, take);
-    connect(got, &QNetworkReply::finished, this, [this, got, now, next] {
+    connect(got, &QNetworkReply::finished, this, [this, got, now, start, count, next] {
         got->deleteLater();
         if (reply != got) return;  // Cancelled.
         reply = nullptr;
-        if (got->error() == QNetworkReply::NoError && !now->left && now->at >= 0) return next();
+        if (got->error() == QNetworkReply::NoError && !now->left && now->at >= 0) {
+            again = false;
+            return next();
+        }
+        const auto status = got->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        // A busy line can lose a connection. Once is no reason to give up.
+        if (!status && !std::exchange(again, true)) return get(start, count, next);
         // It answered, but has no such file.
-        if (got->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() < 400) offline = true;
+        if (status < 400) offline = true;
         skip();
     });
 }
