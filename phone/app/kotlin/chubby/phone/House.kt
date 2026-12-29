@@ -79,9 +79,9 @@ class House(private val app: Application) : AndroidViewModel(app) {
     /** What the PCs show, by their ID, as it was when someone last opened these pages. */
     var screens by mutableStateOf(emptyMap<String, ImageBitmap>())
         private set
-    /** The PCs that are being woken, by their ID. */
     var checking by mutableStateOf(true)
         private set
+    /** The PCs that are being woken, by their ID. */
     var waking by mutableStateOf(emptySet<String>())
         private set
     var way by mutableStateOf<Way?>(null)

@@ -1,4 +1,5 @@
 #include <winsock2.h>
+#include "check.h"
 #include "channels.h"
 #include "desktop.h"
 #include "encoder_choice.h"
@@ -17,14 +18,7 @@
 using namespace chubby;
 namespace fs = std::filesystem;
 
-#define CHECK(test) do { if (!(test)) throw std::runtime_error("Failed: " #test); } while (0)
 
-template<class Func>
-void rejected(Func fn) {
-  try { fn(); }
-  catch (const std::exception &) { return; }
-  throw std::runtime_error("Unexpected success");
-}
 
 struct Temp {
   fs::path dir = fs::temp_directory_path() / ("chubby-" + random_secret().substr(0, 16));
@@ -817,7 +811,7 @@ static void phones() {
       request["name"] = name;
       return owner.handle(other.identity(), request).at("ok") == true && owner.members().at(other.id()) == name;
     };
-    CHECK(!call("two\nlines") && call("NEWPC") && !call("Another") && owner.members().at(other.id()) == "NEWPC" && !owner.is_phone(other.id()));
+    CHECK(!call("two\nlines") && !call("<img src=x>") && call("NEWPC") && !call("Another") && owner.members().at(other.id()) == "NEWPC" && !owner.is_phone(other.id()));
     other.hear_of(owner.phones());
     CHECK(other.is_phone(id) && other.members().at(id) == "Renamed" && other.phones().empty());
     other.hear_of({{id, "New name"}});

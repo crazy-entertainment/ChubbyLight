@@ -254,7 +254,7 @@ namespace chubby {
     const bool first = changes.empty();
     const auto parents = body.at("parents").get<std::set<std::string>>();
     bool v2 = body.at("format") == "ChubbyLight/change/2";
-    require(body.size() == (v2 ? 5U : 4U) && data.is_object() && parents.size() <= 256 && parents.size() == body.at("parents").size() &&
+    require(body.size() == (v2 ? 5U : 4U) && data.is_object() && parents.size() == body.at("parents").size() &&
             first == parents.empty() && first == (op == "create") && changes.size() < History{}.size());
     auto past = ancestors(parents);
     const bool linear = parents == tips;
@@ -351,6 +351,7 @@ namespace chubby {
   }
 
   Household Household::update(EVP_PKEY *owner, const Version &version, std::string_view password) const {
+    require(!full());
     auto next = *this;
     next.edit(owner, {{"op","update"},{"version",version.json()}}, password);
     return next;
@@ -371,9 +372,16 @@ namespace chubby {
     require(!current.removed.contains(device_id(applicant)));
   }
 
+  bool Household::full() const {
+    size_t bytes = 0;
+    for (const auto &change : changes) bytes += change.signed_change.dump().size();
+    return changes.size() > 3400 || bytes > 2'900'000;
+  }
+
   Household Household::admit(EVP_PKEY *sponsor, EVP_PKEY *applicant, const Invitation &invite) const {
     validate_invite(sponsor, applicant, invite);
     if (current.members.contains(device_id(applicant))) return *this;
+    require(!full());
     auto next = *this;
     next.edit(sponsor, {{"op","admit"}, {"key",public_pem(applicant)}});
     return next;
@@ -433,9 +441,16 @@ namespace chubby {
   }
 
   Household Household::merge(const std::string &sender, const Json &update, const std::set<std::string> &heads) const {
-    require(!current.removed.contains(sender) && heads.size() <= 256);
+    require(!current.removed.contains(sender) && heads.size() <= History{}.size());
     auto next = *this;
     auto received = next.apply(update);
+    // Any member can add changes without end. The rest of the space is for those that remove one.
+    size_t bytes = 0;
+    for (size_t i = 0; i < next.changes.size(); ++i) {
+      bytes += next.changes[i].signed_change.dump().size();
+      const auto &op = next.changes[i].signed_change.at("body").at("data").at("op");
+      require(i < changes.size() || (i < 3500 && bytes < 3'000'000) || (op != "admit" && op != "update"));
+    }
     auto branch = heads.empty() ? received : next.ancestors(heads);
     require((received & ~branch).none());
     // A sender valid on its own branch can lose membership during merge. Keep its signed removals.

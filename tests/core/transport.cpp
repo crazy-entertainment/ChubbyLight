@@ -1,4 +1,5 @@
 #include <winsock2.h>
+#include "check.h"
 #include "network.h"
 #include "transport.h"
 #include <algorithm>
@@ -9,14 +10,7 @@
 
 using namespace chubby;
 using namespace std::chrono_literals;
-#define CHECK(test) do { if (!(test)) throw std::runtime_error("Failed: " #test); } while (0)
 
-template<class Func>
-void rejected(Func fn) {
-  try { fn(); }
-  catch (const std::exception &) { return; }
-  throw std::runtime_error("Unexpected transport success");
-}
 
 sockaddr_in loopback(uint16_t port) {
   sockaddr_in local{};

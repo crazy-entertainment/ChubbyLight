@@ -57,13 +57,23 @@ namespace agents {
 
         void write(const fs::path &file, const Text &text, bool append = false) {
             if (file.has_parent_path()) fs::create_directories(file.parent_path());
-            std::ofstream out(file, append ? std::ios::binary | std::ios::app : std::ios::binary);
+            // A new one takes its place once it is complete. This program can end at any moment, and disks get full.
+            auto part = append ? file : fs::weakly_canonical(file);
+            const auto target = part;
+            if (!append) part += L"." + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + L".chubbypart";
+            std::ofstream out(part, append ? std::ios::binary | std::ios::app : std::ios::binary);
             if (!append) out << text.mark;
             if (text.mark == utf16) {
                 const auto words = wide(text.words);
                 out.write(reinterpret_cast<const char *>(words.data()), std::streamsize(words.size() * sizeof(wchar_t)));
             } else out << text.words;
-            if (!out.flush()) throw std::runtime_error("Cannot write " + narrow(file.wstring()));
+            const bool good = bool(out.flush());
+            out.close();
+            // It keeps the rights and the date of creation of the old one. Windows can take that away and then fail.
+            if (good && (append || (fs::exists(target) && ReplaceFileW(target.c_str(), part.c_str(), nullptr, REPLACEFILE_IGNORE_MERGE_ERRORS, nullptr, nullptr)) ||
+                         (!fs::exists(target) && MoveFileExW(part.c_str(), target.c_str(), 0)))) return;
+            if (!append) DeleteFileW(part.c_str());
+            throw std::runtime_error("Cannot write " + narrow(file.wstring()));
         }
 
         json readLines(const json &request) {
@@ -126,7 +136,7 @@ namespace agents {
             if (what == "task") {
                 if (!request.contains("id")) return tasks.list();
                 if (request.value("stop", false)) did("stopped its task " + request.at("id").dump());
-                else if (request.contains("input")) did("wrote to its task " + request.at("id").dump() + ": " + request.value("input", std::string{}));
+                else if (request.contains("input")) did("wrote " + std::to_string(request.value("input", std::string{}).size()) + " characters to its task " + request.at("id").dump());
                 return tasks.follow(request);
             }
             if (what == "open") {

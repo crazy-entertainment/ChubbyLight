@@ -5,6 +5,7 @@
 #include "web_card.h"
 #include "Talk.h"
 #include "Text.h"
+#include <set>
 #include <atomic>
 #include <cstdio>
 #include <filesystem>
@@ -263,11 +264,25 @@ int wmain(int argc, wchar_t **argv) try {
     CHECK(mine.at("two")[3].at("bytes") == large.size() && house.there().at("one")[3].at("bytes") == large.size());
     std::puts("PASS a broken copy goes on, nothing half is ever on the desktop, and nothing there is replaced");
 
+    // Between two attempts the sender tidies up. Only what the folder has now arrives.
+    fs::create_directory(source / "Trip");
+    for (const char *name : {"a.bin", "b.bin"}) std::ofstream(source / "Trip" / name, std::ios::binary) << std::string_view(large).substr(0, 20'000'000);
+    house.breaks = house.passed + 30'000'000;
+    house.run({{"to","two"},{"files",{narrow((source / "Trip").wstring())}}});
+    house.deliver();
+    house.breaks = -1;
+    fs::rename(source / "Trip" / "a.bin", source / "Trip" / "c.bin");
+    std::ofstream(source / "Trip" / "b.bin", std::ios::binary) << "new";
+    house.deliver();
+    std::set<std::string> trip;
+    for (const auto &item : fs::recursive_directory_iterator(house.desktop / "Trip")) trip.insert(narrow(item.path().filename().wstring()));
+    CHECK((trip == std::set<std::string>{"b.bin", "c.bin"}) && content(house.desktop / "Trip" / "b.bin") == "new");
+    std::puts("PASS a folder that changed between two attempts arrives as it is now");
     house.run({{"to","two"},{"files",{narrow((source / "film.bin").wstring())}}});
     fs::remove(source / "film.bin");
     house.run({{"to","two"},{"text","after it"}});
     mine = house.deliver();
-    CHECK(mine.at("two")[5].at("state") == "gone" && mine.at("two")[6].at("state") == "sent");
+    CHECK(mine.at("two")[6].at("state") == "gone" && mine.at("two")[7].at("state") == "sent");
     std::puts("PASS a file that is gone doesn't hold up what comes after it");
 
     // One that nobody can read at the moment, a program, and a text.
@@ -280,9 +295,9 @@ int wmain(int argc, wchar_t **argv) try {
         house.run({{"to","two"},{"files",{narrow((source / "locked.txt").wstring()), narrow((source / "tool.exe").wstring()), narrow((source / "note.txt").wstring()), "C:/"}}});
         mine = house.deliver();
     }
-    CHECK(mine.at("two").size() == 10 && mine.at("two")[7].at("state") == "failed" && mine.at("two")[8].at("state") == "sent" && mine.at("two")[9].at("state") == "sent");
+    CHECK(mine.at("two").size() == 11 && mine.at("two")[8].at("state") == "failed" && mine.at("two")[9].at("state") == "sent" && mine.at("two")[10].at("state") == "sent");
     CHECK(fs::exists(house.desktop / "tool.exe") && !fs::exists(house.desktop / "locked.txt"));
-    CHECK(content(house.desktop.wstring() + L"/tool.exe:Zone.Identifier").find("ZoneId=3") != std::string::npos && content(house.desktop.wstring() + L"/note.txt:Zone.Identifier").empty());
+    CHECK(content(house.desktop.wstring() + L"/tool.exe:Zone.Identifier").find("ZoneId=3") != std::string::npos && content(house.desktop.wstring() + L"/note.txt:Zone.Identifier").find("ZoneId=3") != std::string::npos);
     CHECK(std::distance(fs::directory_iterator(house.two / "arriving"), {}) <= 1);
     std::puts("PASS a file that can't be read holds up nothing, and Windows asks before it runs a program from there");
 
@@ -351,7 +366,7 @@ int wmain(int argc, wchar_t **argv) try {
     std::puts("PASS a phone fetches what waits for it, in order, at once and without a loss, and nobody else gets it");
 
     mine = house.run({{"to","two"},{"remove",mine.at("two")[0].at("id")}});
-    CHECK(mine.at("two").size() == 9 && house.run({{"to","two"},{"remove",true}}).at("two").empty() && house.there().at("one").size() == 8);
+    CHECK(mine.at("two").size() == 10 && house.run({{"to","two"},{"remove",true}}).at("two").empty() && house.there().at("one").size() == 9);
     std::puts("PASS removing only counts here");
 
     // A long time without the other PC, and then a file that something else has broken.

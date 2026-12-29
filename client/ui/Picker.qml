@@ -146,7 +146,6 @@ C.ComboBox {
                 active: picker.searchable && menu.visible
                 x: menu.padding; y: x; width: menu.availableWidth; height: 36
                 sourceComponent: C.SearchField {
-                    id: field
                     objectName: "pickerSearch"
                     popup: null
                     placeholderText: picker.searchHint

@@ -29,12 +29,12 @@ QString SetupWindow::program()
 bool SetupWindow::isInstalled() { return QFileInfo::exists(program()); }
 bool SetupWindow::known() { return !isInstalled() && QFileInfo::exists(QFileInfo(program()).absolutePath() + "/device"); }
 
-int SetupWindow::installedFeatures()
+// From what Runner.exe says, or empty if it can't.
+int SetupWindow::installedFeatures(const QByteArray &answer)
 {
     // The bits of Host and Viewer, see core/version.h. Every PC had both before they could be left out.
     constexpr int roles = 256 | 512;
-    QByteArray answer;
-    if (isInstalled() && !execute(program() + "/Runner.exe", {"--check-features"}, &answer)) {
+    if (!answer.isEmpty()) {
         const auto lines = answer.split('\n');
         return lines.first().simplified().split(' ').value(1).toInt() | (lines.value(1).startsWith('~') ? 0 : roles);
     }
@@ -75,7 +75,9 @@ int SetupWindow::installSystem(const QString &file, const QString &mask)
     if (const int code = execute(runner, {"--admit", mask, "ChubbyLight", QDir::toNativeSeparators(file)}, nullptr, {}, nullptr, patience)) return code;
     // The old version is replaced meanwhile, so nobody can tell how it went but the one that is there afterwards.
     for (int quarter = 0; quarter < patience / 250 && running(L"ChubbyLight-update.exe"); ++quarter) QThread::msleep(250);
-    return installed().split('\n').first() == wanted.split('\n').first() ? 0 : 3;
+    // The same version can be there again with the damage it had before.
+    const auto now = installed();
+    return now.split('\n').first() == wanted.split('\n').first() && !now.contains("\n-") ? 0 : 3;
 }
 
 QString SetupWindow::update(const QString &file, const QString &mask)

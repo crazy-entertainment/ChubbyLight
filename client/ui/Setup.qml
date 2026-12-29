@@ -65,7 +65,7 @@ SetupFrame {
     previousText: step === "enroll" || step === "knock" ? qsTr("Cancel request") : canGoBack || step === "missing" ? qsTr("Back") : qsTr("Cancel")
     progressText: mode === "update" ? qsTr("Updating…") : qsTr("Installing…")
     nextEnabled: step === "password" ? password.valid : step === "summary" ? !changing || selection !== before || installedVersion !== newVersion || !decided : true
-    extraText: step === "missing" ? qsTr("Choose a file…") : step === "enroll" && !joinChallenge && showNetworkHelp && !offline || (step === "enroll" && offline) ? qsTr("Join later") : ""
+    extraText: step === "missing" ? qsTr("Choose a file…") : mode === "rejoin" ? "" : step === "enroll" && !joinChallenge && showNetworkHelp && !offline || (step === "enroll" && offline) ? qsTr("Join later") : ""
     readonly property string sponsor: sponsorName || qsTr("a member PC")
     onJoinChallengeChanged: credential.clear()
     onSponsorNameChanged: credential.clear()
@@ -79,7 +79,7 @@ SetupFrame {
         password: [qsTr("Password"), qsTr("Whoever connects needs a password that you choose. Until then nobody sees anything of this PC.")],
         block: [qsTr("Block"), qsTr("Nobody can connect until you change this in Settings.")]
     })
-    Catalog { id: catalog }
+    Catalog { id: catalog; selection: recommended }
 
     copy: {
         switch (step) {
@@ -109,7 +109,8 @@ SetupFrame {
             if (joinChallenge === "ask") return [qsTr("Waiting for approval"), qsTr("Ask someone on %1 to approve this PC.").arg(sponsor), ""]
             if (joinChallenge === "pin") return [qsTr("One-time PIN"), qsTr("Enter the 8-digit PIN shown on %1.").arg(sponsor), qsTr("Join Hive")]
             if (joinChallenge === "password") return [qsTr("Joining password"), qsTr("Enter the joining password requested by %1.").arg(sponsor), qsTr("Join Hive")]
-            return [qsTr("Looking for a member PC"), showNetworkHelp
+            return [qsTr("Looking for a member PC"), showNetworkHelp && mode === "rejoin"
+                    ? qsTr("None of your PCs answers. One that can add devices has to be on, in the same network.") : showNetworkHelp
                     ? qsTr("None of your PCs answers. One that can add devices has to be on, in the same network. You can also install now, and this PC joins as soon as one is there.")
                     : qsTr("Open ChubbyLight on a PC listed in this invitation and keep it online."), ""]
         default: return changing ? [qsTr("%1 is ready").arg(device), qsTr("Your Hive and settings stayed as they were."), qsTr("Done")]

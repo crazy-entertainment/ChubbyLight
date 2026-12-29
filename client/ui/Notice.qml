@@ -161,7 +161,6 @@ Rectangle {
                     y: line.inset ? (line.first ? 9 : 0) : card.xp && line.index === 0 ? 7 : 0
                     width: parent.width - 2 * x; spacing: 3
                     Image {
-                        id: thumbnail
                         objectName: "attachmentPreview-" + line.index
                         visible: status === Image.Ready
                         source: card.media && line.modelData.id === card.media.id ? card.media.source : ""

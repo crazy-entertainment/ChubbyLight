@@ -535,7 +535,7 @@ namespace chubby {
       const auto &pc = computers.at(id);
       require(pc.recent());
       const auto &peer = pc.endpoint;
-      quality.name = pc.name;
+      quality.name = node.members().at(id);
       const auto key = ++last_view;
       auto &view = viewers[key];
       try {
@@ -739,14 +739,21 @@ namespace chubby {
       if (!wanted || feature.empty() || node.stopped(feature) || !system_rights() || !theirs(runtime().parent_path() / "device")) return refuse("unwanted");
       const std::unique_lock turn(updating, std::try_to_lock);
       if (!turn || installs()) return refuse("busy");
-      {
+      const auto busy = [&] {
+        if (channels.busy()) return true;
         std::lock_guard lock(mutex);
-        if (host.viewers() || has_viewers()) return refuse("busy");
-      }
+        return host.viewers() || has_viewers();
+      };
+      if (busy()) return refuse("busy");
+      bool late = false;
       try {
-        installer = install_version(runtime(), std::u8string(file.begin(), file.end()), *wanted, features.version().features, owner(runtime().parent_path() / "device"), [&] { node.settle(*wanted); });
+        installer = install_version(runtime(), std::u8string(file.begin(), file.end()), *wanted, features.version().features, owner(runtime().parent_path() / "device"), [&] {
+          // It took a while to copy and check it. Someone may have begun something.
+          require(!(late = busy()));
+          node.settle(*wanted);
+        });
         return {{"ok",true}};
-      } catch (const std::exception &) { return refuse("invalid"); }
+      } catch (const std::exception &) { return refuse(late ? "busy" : "invalid"); }
     }
 
     // A program of a feature on this PC wants to reach the same feature on another PC, or to know which PCs there are.

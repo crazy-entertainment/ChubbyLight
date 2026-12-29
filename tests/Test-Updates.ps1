@@ -170,11 +170,13 @@ try {
     Invoke-TestChange InterruptChange
     & $Broken --install-system $Selection $name | Out-Host
     Assert ($LASTEXITCODE -eq 3 -and (Test-Same (Get-Version "$program/Runner.exe" '--check-features') $second)) 'also after a change of features that broke off'
-    Invoke-TestChange InterruptLate
-    & $Broken --install-system $Selection $name | Out-Host
-    $launcher = Start-Pc $program 'run',"$data/device"
-    Assert ($LASTEXITCODE -eq 3 -and (Test-Same (Get-Version "$program/Runner.exe" '--check-features') $second) -and (Send $launcher @{op='status'}).id -eq $id) 'the last version that worked outlives one that never did'
-    $launcher.StandardInput.Close(); $null = $launcher.WaitForExit(20000)
+    foreach ($moment in 'InterruptLate','InterruptUpgrade') {
+        Invoke-TestChange $moment
+        & $Broken --install-system $Selection $name | Out-Host
+        $launcher = Start-Pc $program 'run',"$data/device"
+        Assert ($LASTEXITCODE -eq 3 -and (Test-Same (Get-Version "$program/Runner.exe" '--check-features') $second) -and (Send $launcher @{op='status'}).id -eq $id) "the last version that worked outlives one that never did ($moment)"
+        $launcher.StandardInput.Close(); $null = $launcher.WaitForExit(20000)
+    }
     Invoke-TestChange Interrupt
     & $Installer --install-system $Selection $name | Out-Host
     if ($LASTEXITCODE) { throw 'The repair failed' }

@@ -297,6 +297,14 @@ namespace chubby {
         const auto known = local.names.find(id), told = heard.find(id);
         list[id] = known != local.names.end() ? known->second : told != heard.end() ? told->second : id.substr(0,8);
       }
+      // Each PC says its name itself. One that takes the name of another must not pass for it.
+      std::map<std::string, std::vector<std::string>> same;
+      for (const auto &[id, name] : list) {
+        std::string plain;
+        for (const unsigned char c : name) if (!std::isspace(c)) plain += char(std::tolower(c));
+        same[plain].push_back(id);
+      }
+      for (const auto &[plain, ids] : same) if (ids.size() > 1) for (const auto &id : ids) list[id] += " · " + id.substr(0, 8);
     }
     return list;
   }

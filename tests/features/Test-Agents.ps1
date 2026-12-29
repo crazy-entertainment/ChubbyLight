@@ -83,7 +83,7 @@ try {
     Assert ($text -match 'step 3' -and $text -notmatch 'step 1' -and $text -match 'finished' -and $text -match 'code 0') 'the agent comes back for the rest'
     $text = Use run @{pc=$name;wait=1;command='$name = [Console]::In.ReadLine(); "Hello $name"; Start-Sleep 60'}
     $id = [int]([regex]::Match($text, 'Task (\d+)').Groups[1].Value)
-    Assert ((Use task @{pc=$name;id=$id;input="Anna`n"}) -match 'Hello Anna' -and (Get-Work).entries[-1].text -match 'wrote to its task \d+: Anna') 'a task gets input, and that is written down too'
+    Assert ((Use task @{pc=$name;id=$id;input="Anna`n"}) -match 'Hello Anna' -and (Get-Work).entries[-1].text -match 'wrote 5 characters to its task \d+$') 'a task gets input, and its length is written down, because it can be a password'
     Assert ((Use task @{pc=$name;id=$id;stop=$true}) -match 'Ended with code 1') 'an agent stops its task'
     $text = Use run @{pc=$name;wait=1;command='$all = [Console]::In.ReadToEnd(); "Got $($all.Length)"'}
     $id = [int]([regex]::Match($text, 'Task (\d+)').Groups[1].Value)

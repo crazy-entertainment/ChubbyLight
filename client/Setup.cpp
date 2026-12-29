@@ -47,10 +47,9 @@ QString Setup::installHere(const QString &file, const QString &mask, bool activa
 }
 
 // Empty for a version that is too old to say.
-QString Setup::version(const QString &program, const QStringList &question)
+QString Setup::version(const QByteArray &answer)
 {
-    QByteArray answer;
-    const auto time = execute(program, question, &answer) ? 0 : built(answer);
+    const auto time = built(answer);
     return time ? QDateTime::fromSecsSinceEpoch(time).toString(tr("d MMMM yyyy, hh:mm")) : QString();
 }
 
@@ -98,18 +97,19 @@ QVariantMap Setup::look()
     joinDirectory = result.startsWith("join ") ? home() + "/joining-" + QString::fromLatin1(result.mid(5)) : profile;
     QVariantMap page{{"mode",mode}, {"returning",known()}};
     if (isInstalled()) {
-        const int now = installedFeatures();
+        QByteArray here, brought;
+        if (execute(program() + "/Runner.exe", {"--check-features"}, &here)) here.clear();
+        const int now = installedFeatures(here);
         page["before"] = now;
         page["selection"] = change.contains("features") ? change["features"].toInt() : now;
         page["decided"] = change.contains("features");
         page["customizing"] = mode == "change" && !change.contains("features");
         if (mode == "update" || mode == "change") {
-            QByteArray here, brought;
-            const bool known = !execute(program() + "/Runner.exe", {"--check-features"}, &here) && !execute(source, {"--verify", selection, source}, &brought);
-            page["installedVersion"] = version(program() + "/Runner.exe", {"--check-features"});
-            page["newVersion"] = version(source, {"--verify", selection, source});
+            if (execute(source, {"--verify", selection, source}, &brought)) brought.clear();
+            page["installedVersion"] = version(here);
+            page["newVersion"] = version(brought);
             // Nobody gets an older version by opening an old copy of the private file.
-            if (mode == "update" && known && built(brought) < built(here)) page["mode"] = "newer";
+            if (mode == "update" && !here.isEmpty() && !brought.isEmpty() && built(brought) < built(here)) page["mode"] = "newer";
         }
     }
     return page;
@@ -135,24 +135,22 @@ Setup::Setup(const QString &file, const QString &mask)
     const auto host = offeredBy();
     auto page = host.isEmpty() ? look() : QVariantMap{{"mode","welcome"},{"host",host},{"origin",host},{"present",isInstalled()}};
     if (page.isEmpty()) return;
-    const auto features = catalog();
-    int recommended = 0;
-    for (const auto &feature : features) if (feature.toMap()["recommended"].toBool()) recommended |= feature.toMap()["bit"].toInt();
-    page["features"] = features;
-    if (!page.contains("selection")) page["selection"] = recommended;
-    useSources();
+    page["features"] = catalog();
     // What is already on this PC, in the same version.
     const auto own = Components::describe(source, source);
-    int available = own["features"].toInt();
-    auto others = Components::beside(source) << qEnvironmentVariable("CHUBBYLIGHT_FEATURES");
+    QMap<QString, int> versions{{own["list"].toString(), own["features"].toInt()}};
+    // First what is on this PC, then the PC that adds this one, and our releases last.
+    QStringList others{qEnvironmentVariable("CHUBBYLIGHT_FEATURES")};
     if (isInstalled()) others << program() + "/Runner.exe";
-    for (const auto &other : others) {
+    for (const auto &other : others << Components::beside(source)) {
         if (other.isEmpty()) continue;
+        components.add(other);
         const auto found = Components::describe(source, other);
         // A newer one brings everything of itself. What it lacks would have to come from somewhere else.
-        if (found["list"] == own["list"] || found["built"].toLongLong() > own["built"].toLongLong()) available |= found["features"].toInt();
+        if (found["list"] == own["list"] || found["built"].toLongLong() > own["built"].toLongLong()) versions[found["list"].toString()] |= found["features"].toInt();
     }
-    page["available"] = available;
+    // Two versions don't add up. Whichever has the most is the one to use.
+    page["available"] = *std::ranges::max_element(versions, {}, [](int features) { return qPopulationCount(quint32(features)); });
     if (!load("Setup", page)) return;
     connect(rootObject(), SIGNAL(install()), this, SLOT(install()));
     connect(rootObject(), SIGNAL(submitCredential(QString)), this, SLOT(submitCredential(QString)));
@@ -205,14 +203,6 @@ Setup::Setup(const QString &file, const QString &mask)
     });
     connect(rootObject(), SIGNAL(closeRequested()), this, SLOT(finish()));
     connect(rootObject(), SIGNAL(folderRequested()), this, SLOT(showFolder()));
-}
-
-// First what is on this PC, then the PC that adds this one, and our releases last.
-void Setup::useSources()
-{
-    components.add(qEnvironmentVariable("CHUBBYLIGHT_FEATURES"));
-    if (isInstalled()) components.add(program() + "/Runner.exe");
-    for (const auto &file : Components::beside(source)) components.add(file);
 }
 
 void Setup::chooseFile()

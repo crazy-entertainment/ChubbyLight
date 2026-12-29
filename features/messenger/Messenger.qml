@@ -20,7 +20,7 @@ QtObject {
     function messagesOf(id) { return all?.[id] || [] }
     function unseen(id) { return messagesOf(id).filter(m => !m.mine && !m.seen) }
     function waits(id) { return messagesOf(id).some(m => (m.mine && m.state === "waiting") || (m.pendingRead && m.receipts === "push")) }
-    readonly property int news: others.reduce((sum, pc) => sum + unseen(pc.id).length, 0)
+    readonly property int news: entries.reduce((sum, entry) => sum + entry.count, 0)
     // Whoever wrote something new comes first, then whoever was in touch last.
     readonly property var entries: others.map(pc => ({id:pc.id, text:pc.name, active:pc.online, count:unseen(pc.id).length, last:messagesOf(pc.id).slice(-1)[0]?.time || 0}))
         .sort((a, b) => !!b.count - !!a.count || b.last - a.last || !!b.active - !!a.active || a.text.localeCompare(b.text))
@@ -240,8 +240,7 @@ QtObject {
         pages = ({})
     }
     function loadPage(message, link) {
-        if (!open || !peer || !message.id || pages[link] !== undefined || queue.some(item => item.link === link)) return
-        if (queue.length >= 12) return
+        if (!open || !peer || !message.id || pages[link] !== undefined || queue.length >= 12) return
         queue.push({link, to:peer, web:message.id, start:message.text.indexOf(link), length:link.length})
         pages = Object.assign({}, pages, {[link]:false})
         if (queue.length === 1) nextPreview()
@@ -1068,7 +1067,6 @@ QtObject {
                                         }
                                     }
                                     Item {
-                                        id: controls
                                         anchors.fill: parent
                                         opacity: !movie.running || watching.hovered || seek.pressed || activeFocus ? 1 : 0
                                         Behavior on opacity { NumberAnimation { duration: Look.speed } }
@@ -1393,7 +1391,6 @@ QtObject {
                         width: 8; height: 8; radius: 4; color: meter.full ? "#c3b5ff" : "#fc818d"
                     }
                     Label {
-                        id: elapsed
                         objectName: "recordedTime"
                         x: 31; height: parent.height
                         text: messenger.durationText(messenger.recorded)
@@ -1405,7 +1402,6 @@ QtObject {
                         text: qsTr("Recording limit reached")
                     }
                     Canvas {
-                        id: trace
                         visible: !meter.full
                         x: 84; width: Math.max(0, parent.width - x - 14); height: parent.height
                         readonly property var samples: messenger.levels

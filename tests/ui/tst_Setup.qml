@@ -454,6 +454,11 @@ Item {
             shot("join-network")
             click("extra")
             compare(laterSpy.count, 2)
+            // Someone in the Hive has to let it back in, so there is no later.
+            const mode = setup.mode
+            setup.mode = "rejoin"
+            verify(!findChild(setup, "extra").visible && !setup.copy[1].includes("install now"))
+            setup.mode = mode
             verify(!next.visible && !field.visible)
             keyClick(Qt.Key_Return)
             compare(installSpy.count, 0)

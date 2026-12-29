@@ -97,6 +97,8 @@ namespace chubby {
 
     Household() = default;
     History ancestors(const std::set<std::string> &ids) const;
+    // Whether only changes that manage the Hive still fit. Before the others refuse one, see merge().
+    bool full() const;
     State view(const History &included) const;
     size_t append(const Json &envelope);
     void edit(EVP_PKEY *author, Json data, std::string_view password = {});

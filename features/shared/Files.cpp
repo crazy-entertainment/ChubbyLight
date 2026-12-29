@@ -1,4 +1,5 @@
 #include "Files.h"
+#include <set>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -222,9 +223,11 @@ namespace files {
         throw;
     }
 
-    json receive(Talk &talk, const fs::path &folder, const std::string &expected, uint64_t limit) {
+    json receive(Talk &talk, const fs::path &folder, const std::string &expected, uint64_t limit, bool only) {
         const auto root = folderFor(folder);
         Summary sum;
+        const auto before = [](const fs::path &a, const fs::path &b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; };
+        std::set<fs::path, decltype(before)> named(before);
         for (json entry; !(entry = hear(talk)).contains("end");) {
             if (entry.contains("skipped")) {
                 sum.skip(entry.at("skipped"), entry.at("reason"));
@@ -235,6 +238,7 @@ namespace files {
             std::string problem;
             try { target = inside(root, expected, name); }
             catch (const std::exception &error) { problem = error.what(); }
+            named.insert(target);
             if (const auto size = entry.value("size", uint64_t{}); size > limit) throw std::runtime_error("It is too large");
             else limit -= size;
             if (entry.contains("size")) receiveFile(talk, target, problem, entry, sum);
@@ -243,6 +247,13 @@ namespace files {
                 if (problem.empty() && !fs::create_directory(target, error) && !fs::is_directory(target)) problem = "A file has this name";
                 if (!problem.empty()) sum.skip(name, problem);
             }
+        }
+        if (only) {
+            // What an earlier try left there and the sender has renamed or changed since.
+            std::vector<fs::path> old;
+            for (const auto &item : fs::recursive_directory_iterator(root)) if (!named.contains(item.path())) old.push_back(item.path());
+            std::error_code error;
+            for (const auto &path : old) fs::remove_all(path, error);
         }
         talk.say(sum.text());
         return sum.text();

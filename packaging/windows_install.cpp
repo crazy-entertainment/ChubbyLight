@@ -247,7 +247,7 @@ static bool works(const std::wstring &name) {
     ServiceHandle manager(OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT));
     ServiceHandle service(manager ? OpenServiceW(manager.get(), name.c_str(), SERVICE_QUERY_STATUS | SERVICE_START) : nullptr);
     if (!service || !StartServiceW(service.get(), 0, nullptr)) return false;
-    const auto pipe = LR"(\\.\pipe\ChubbyLight.Control.)" + name;
+    const auto pipe = LR"(\\.\pipe\ProtectedPrefix\Administrators\ChubbyLight.Control.)" + name;
     int good = 0;
     for (int quarter = 0; quarter < 240 && good < 16; ++quarter, Sleep(250)) {
         SERVICE_STATUS status{};
@@ -266,7 +266,9 @@ void installWindows(const std::wstring &name, const std::wstring &selection, con
     const auto base = programFolder(name), current = base / L"current", next = base / L"next", previous = base / L"previous";
     // With other features of the same version there is still the version before to go back to. What is replaced only stays until the new one works.
     // If the power failed in between, it is the last one that did.
-    const auto aside = base / L"replaced", proven = fs::exists(aside) ? aside : current;
+    const auto aside = base / L"replaced", mark = base / identity / L"settle";
+    // The same if "current" never got as far as its first start, see "settle" in service/main.cpp.
+    const auto proven = fs::exists(aside) ? aside : fs::exists(mark) && fs::exists(previous) ? previous : current;
     const bool same = version.same(proven);
     const auto replaced = same ? aside : previous;
     createProtected(base, L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;GRGX;;;BU)");
@@ -278,7 +280,6 @@ void installWindows(const std::wstring &name, const std::wstring &selection, con
     // The host writes its private key and logs here. Nobody else on this PC may read them.
     constexpr auto closed = L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
     if (fs::exists(next / hostFolder)) createProtected(next / hostFolder / L"config", closed);
-    const auto mark = base / identity / L"settle";
     const auto back = [&] {
         std::string how;
         std::ifstream(mark) >> how;
@@ -286,12 +287,8 @@ void installWindows(const std::wstring &name, const std::wstring &selection, con
     };
     // The identity of this PC. It stays across updates.
     createProtected(base / identity, closed);
-    if (fs::exists(base / identity / L"profile.bin")) {
-        // The service only starts for the first time once it has fitted the permissions to the features that are here now. "back" means that ChubbyLight was
-        // removed from this PC before. That stays until the service has seen it, however often someone installs until then.
-        if (!back()) require(bool(std::ofstream(mark) << (fs::exists(proven) || fs::exists(previous) ? "new" : "back") << std::flush), "Cannot reset the permissions of this PC");
-        if (const auto owner = base / identity / L"owner"; !fs::exists(owner)) require(bool(std::wofstream(owner) << user << std::flush), "Cannot set the owner of this PC");
-    }
+    if (const auto owner = base / identity / L"owner"; fs::exists(base / identity / L"profile.bin") && !fs::exists(owner))
+        require(bool(std::wofstream(owner) << user << std::flush), "Cannot set the owner of this PC");
 
     // Other PCs may be counting on this one. Whatever comes of this, the service runs again afterwards if it did before.
     ServiceHandle manager(OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT));
@@ -318,16 +315,20 @@ void installWindows(const std::wstring &name, const std::wstring &selection, con
         setAside(current / L"features", base);
         endPrograms(current, current / L"features");
     }
-    if (proven == aside) {
+    if (proven != current) {
         // Nobody knows whether what took its place works.
         removeFolder(current);
-        require(move(aside, current), "Cannot put the last working version back");
+        require(move(proven, current), "Cannot put the last working version back");
     }
     if (fs::exists(current)) {
         removeFolder(replaced);
         require(move(current, replaced), "Close ChubbyLight first, then try again.");
     }
     try {
+        // The service only starts for the first time once it has fitted the permissions to the features that are here now. "back" means that ChubbyLight was
+        // removed from this PC before. That stays until the service has seen it, however often someone installs until then.
+        if (fs::exists(base / identity / L"profile.bin") && !back())
+            require(bool(std::ofstream(mark) << (update ? "new" : "back") << std::flush), "Cannot reset the permissions of this PC");
         require(move(next, current), "Cannot publish the program folder");
         registerService(name, current);
         firewall(name, current);

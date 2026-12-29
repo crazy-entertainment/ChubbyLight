@@ -95,9 +95,9 @@ try {
     # The Hive asks about everyone who joins, but someone has just said yes to this key.
     $joining = "$folder/new pc/joining-$(($welcome.file | ConvertFrom-Json).root)"
     $guest = Start-Service enroll $joining "$folder/new" 127.0.0.1 0 0 $search
-    for ($i = 0; $i -lt 60 -and !(Send $guest @{op='status'}).active; $i++) { Start-Sleep -Milliseconds 250 }
+    for ($i = 0; $i -lt 60 -and !($in = (Send $guest @{op='status'}).active); $i++) { Start-Sleep -Milliseconds 250 }
     $state = Send $pc @{op='status'}
-    Assert (@($state.computers).Count -eq 1 -and !@($state.incoming).Count) 'the new PC joins with it, and nobody is asked twice'
+    Assert ($in -and @($state.computers).Count -eq 1 -and !@($state.incoming).Count) 'the new PC joins with it, and nobody is asked twice'
     # Someone else with the same file still has to be let in.
     $other = Start-Service enroll "$folder/other" "$folder/new" 127.0.0.1 0 0 $search
     for ($i = 0; $i -lt 60 -and !($asked = @((Send $pc @{op='status'}).incoming)); $i++) { Start-Sleep -Milliseconds 250 }

@@ -332,6 +332,8 @@ namespace {
         }
     }
 
+    constexpr uint64_t reserve = 5'000'000'000;
+
     // The desktop can be on another drive. Then all of it is there first, out of sight.
     std::wstring bring(const fs::path &arrived, const fs::path &folder, const std::string &name) {
         wchar_t from[MAX_PATH]{}, to[MAX_PATH]{};
@@ -347,9 +349,9 @@ namespace {
         return settle(beside / wide(name), folder, name);
     }
 
-    // Windows asks before it runs a program that says it came from elsewhere.
+    // Windows asks before it runs a program that says it came from elsewhere, and Office opens such a file without its macros. Archives pass it on.
     void foreign(const fs::path &file) {
-        if (AssocIsDangerous(file.extension().c_str())) std::ofstream(file.wstring() + L":Zone.Identifier") << "[ZoneTransfer]\r\nZoneId=3\r\n";
+        std::ofstream(file.wstring() + L":Zone.Identifier") << "[ZoneTransfer]\r\nZoneId=3\r\n";
     }
 
     fs::path desktop() {
@@ -461,9 +463,12 @@ namespace {
                     if (known) continue;
                     // It stays out of sight until all of it is there. A copy that broke off goes on here.
                     const auto place = files::folderFor(store::folder() / "arriving" / wide(id));
-                    files::receive(talk, place, name);
-                    const auto arrived = place / wide(name);
+                    // Nobody can fill this drive from elsewhere. Windows needs some of it, too.
                     std::error_code error;
+                    auto free = fs::space(place, error).available;
+                    for (const auto &item : fs::recursive_directory_iterator(place)) if (item.is_regular_file()) free += item.file_size();
+                    files::receive(talk, place, name, error || free < reserve ? 0 : free - reserve, true);
+                    const auto arrived = place / wide(name);
                     if (!fs::exists(arrived, error)) {
                         talk.say({{"ok",false}});  // It couldn't be read over there.
                         continue;

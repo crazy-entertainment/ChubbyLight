@@ -8,7 +8,7 @@
 
 // The conversation about copies with one other PC, the same on both sides. It outlives the connection: when that breaks,
 // questions wait for the next one and are asked again. So a large copy continues where it was. Only ask() ever waits for
-// the other PC, for a minute without a sign of life and five at most.
+// the other PC, for a minute without a sign of life, and never longer than it is told.
 class Link {
 public:
     struct Side {

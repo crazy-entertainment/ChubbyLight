@@ -66,7 +66,7 @@ namespace chubby {
   }
 
   bool presentable(const std::string &name) {
-    return !name.empty() && name.size() <= 128 && std::ranges::none_of(name, [](unsigned char c) { return c < 32; });
+    return !name.empty() && name.size() <= 128 && std::ranges::none_of(name, [](unsigned char c) { return c < 32 || c == '<' || c == '>'; });
   }
 
   std::string random_secret() {

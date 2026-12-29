@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $features = Get-ChildItem "$PSScriptRoot/../../features/*/feature.json" | Get-Content -Raw | ConvertFrom-Json
-if (!$Selection) {
+if (!$Selection.Count) {
     $all = ($features.bit | Measure-Object -Sum).Sum
     $Selection = @(0, $all) + $features.bit + ($features.bit | ForEach-Object { $all - $_ })
 }

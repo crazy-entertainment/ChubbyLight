@@ -5,7 +5,10 @@
 #include <stdexcept>
 
 namespace chubby {
-  static std::wstring pipe_name(const std::wstring &name) { return LR"(\\.\pipe\ChubbyLight.)" + name; }
+  // Only an administrator and Windows itself can create something below this prefix. Otherwise another user could take the name of the service first.
+  static std::wstring pipe_name(const std::wstring &name) {
+    return (name.starts_with(L"Control.") ? LR"(\\.\pipe\ProtectedPrefix\Administrators\ChubbyLight.)" : LR"(\\.\pipe\ChubbyLight.)") + name;
+  }
   constexpr DWORD caller = FILE_GENERIC_READ | FILE_WRITE_DATA | FILE_WRITE_EA | FILE_WRITE_ATTRIBUTES;
 
   // A read may wait for hours. Overlapped calls keep it from holding up a write on the same pipe.

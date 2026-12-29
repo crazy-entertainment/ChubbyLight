@@ -1,17 +1,11 @@
+#include "check.h"
 #include "household.h"
 #include "version.h"
 #include <cstdio>
 #include <stdexcept>
 
 using namespace chubby;
-#define CHECK(test) do { if (!(test)) throw std::runtime_error("Failed: " #test); } while (0)
 
-template<class Func>
-void rejected(Func fn) {
-  try { fn(); }
-  catch (const std::exception &) { return; }
-  throw std::runtime_error("Invalid household operation accepted");
-}
 
 void membership() {
   auto a = generate_key(), b = generate_key(), c = generate_key(), d = generate_key();
@@ -299,7 +293,35 @@ void updates() {
   std::puts("PASS the version every PC should have: rights, offline PCs, going back, two at once and forgery");
 }
 
+// A member can branch off as often as it likes. That must never keep the others from talking to each other or from removing it.
+void crowded() {
+  const auto a = generate_key(), b = generate_key(), c = generate_key(), d = generate_key(), e = generate_key();
+  const auto alice = device_id(a.get()), bob = device_id(b.get()), carol = device_id(e.get());
+  auto initial = Household::create(a.get(), 3);
+  const auto first = Invitation::read(initial.invite(a.get(), 1), 1);
+  auto owner = initial.admit(a.get(), b.get(), first).admit(a.get(), e.get(), first);
+  const auto base = owner;
+  const auto invite = Invitation::read(base.invite(a.get(), 1), 1);
+  auto other = owner;
+  for (int i = 0; i < 135; ++i) {
+    const auto stranger = generate_key();
+    const auto branch = base.admit(b.get(), stranger.get(), invite);
+    for (const auto *late : {c.get(), d.get()}) {
+      const auto one = branch.admit(b.get(), const_cast<EVP_PKEY *>(late), invite);
+      owner = owner.merge(bob, one.snapshot(owner.heads()), one.heads());
+    }
+  }
+  CHECK(owner.heads().size() > 256);
+  other = other.merge(alice, owner.snapshot(), owner.heads());
+  CHECK(other.heads() == owner.heads());
+  owner = owner.rotate(a.get(), bob);
+  other = other.merge(alice, owner.snapshot(other.heads()), owner.heads());
+  CHECK(!other.state().members.contains(bob) && other.state().members.contains(carol) && other.heads().size() == 1);
+  CHECK(Household::restore(other.snapshot()).state().members == other.state().members);
+}
+
 int main() try {
+  crowded();
   auto key = generate_key();
   auto other = generate_key();
   auto public_key = read_public(public_pem(key.get()));

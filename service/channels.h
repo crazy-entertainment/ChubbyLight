@@ -37,6 +37,8 @@ namespace chubby {
     // Ends the feature's programs at once and lets nobody in, until the user here allows it again.
     void stop(const std::string &feature, bool enabled);
     void set_receive(const std::string &feature, const std::string &peer, unsigned mask);
+    // Whether something that an agent began still runs.
+    bool busy();
     Json status();
 
   private:

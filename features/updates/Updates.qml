@@ -47,8 +47,8 @@ QtObject {
     // It ends the launcher and everything that runs through it, so it waits for a moment when nothing does.
     function follow() {
         if (!due || working || hopeless || home.streams.length || home.viewers || home.channels?.working?.some(program => program.tasks.length)) return
-        const from = sources(), now = Date.now(), here = same(previous, wanted) ? previous.features : 0
-        if ((wanted.features & ~here) && (lacking(from) & ~(brought?.file ? brought.features : 0))) {
+        const from = sources(), now = Date.now(), here = same(previous, wanted) ? previous.features & ~withheld : 0
+        if ((wanted.features & ~here) && (lacking(from) & ~here & ~(brought?.file ? brought.features : 0))) {
             if (!alone) alone = now
             if (now - alone >= 60000 && now - searched >= 600000) { searched = now; search(false) }
             return

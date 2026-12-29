@@ -28,6 +28,7 @@ namespace files {
     // how many files and bytes arrived, and what was left out and why.
     nlohmann::json send(Talk &talk, const std::filesystem::path &source,
                         const std::function<void(uint64_t)> &advanced = {});
-    // The receiver knows the name, and takes nothing else. It stops if all files together are larger than the limit.
-    nlohmann::json receive(Talk &talk, const std::filesystem::path &folder, const std::string &name, uint64_t limit = UINT64_MAX);
+    // The receiver knows the name, and takes nothing else. It stops if all files together are larger than the limit. With "only"
+    // nothing else stays in that folder, such as what an earlier try left there.
+    nlohmann::json receive(Talk &talk, const std::filesystem::path &folder, const std::string &name, uint64_t limit = UINT64_MAX, bool only = false);
 }

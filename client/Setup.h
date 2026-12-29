@@ -28,7 +28,7 @@ private:
     static QByteArray ask();
     static bool tell(const QList<QJsonObject> &commands);
     static QString installHere(const QString &file, const QString &mask, bool activate);
-    static QString version(const QString &program, const QStringList &question);
+    static QString version(const QByteArray &answer);
     QString recognize();
     QString mode() const;
     // The private file or whatever else was opened, and what gets installed in the end.
@@ -40,7 +40,6 @@ private:
     QProcess asking;
     QTimer poll;
     bool approved = false, later = false;
-    void useSources();
     void knock();
     void proceed();
     void applyChange();

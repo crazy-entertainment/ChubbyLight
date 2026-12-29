@@ -189,7 +189,8 @@ Replacing it invalidates old invitations once a PC learns of the change.
 Software updates and rollbacks require an explicit action, see "Hive updates".
 
 PCs exchange missing changes on reconnect. The history holds up to 4,096
-changes. Before a Hive can reach that, replace the ceiling with authenticated
+changes. Any member can add some, so near that end only changes that manage the
+Hive still count, and a member that fills it can always be removed. Before a Hive can reach that, replace the ceiling with authenticated
 checkpoints retaining removed identities, invitation generations and
 unresolved conflicts. Commit state atomically. Test interrupted writes,
 mixed versions and peers returning with pre-checkpoint state. Unknown
@@ -414,7 +415,8 @@ unpacks to `Program Files\ChubbyLight\current`, where only administrators can
 change files, registers the service, allows both programs on private local
 networks and adds an entry to Windows' app list. An update ends the launcher and all streams, keeps one `previous`
 folder and waits until the service of the new version listens to the launcher. If that doesn't happen, the version before
-comes back. A PC that lost its program in the middle of an update gets it back by opening the file again. Never run these rights from a folder the user can write to. The host's key
+comes back. `device/settle` marks a version that never got as far as its first start. If the power fails before that, the next installation keeps the last one
+that worked. A PC that lost its program in the middle of an update gets it back by opening the file again. Never run these rights from a folder the user can write to. The host's key
 folder is closed to other users.
 
 The identity belongs to the PC, not to a Windows user. It lies in `Program Files\ChubbyLight\device`
@@ -431,7 +433,7 @@ While another Windows user is at the PC, it shares nothing, so nobody shows the 
 
 The launcher keeps normal rights. The `ChubbyService.exe` it starts asks Windows to
 start the service and forwards messages through a local pipe. The pipe refuses other PCs and
-admits only that user. It is always open, so no other program can take its name, and the launcher's side
+admits only that user. Its name lies where only administrators and Windows can create one, and the launcher's side
 still checks that it belongs to Windows. Like Sunshine's service, ours starts one worker with system rights in
 whatever session is at the PC's screen, and a new one if that changes or the worker crashes. The worker runs
 the Hive and the hosts. It opens files of the user only as that user and starts viewers only with the user's
@@ -616,7 +618,7 @@ as a guest: with the normal rights of the user at that PC's screen, in a job tha
   Stop is made for agents that do something wrong, not for attackers. A program made to get away can, for example through a
   scheduled task, and then has all rights of the user, even to allow agents again. Only allow PCs you trust.
 - **Diary.** The guest tells what it wants to do and waits until the service has written it down in `activity.log`
-  beside the identity, where only Windows and administrators can change it. What an agent types with the keyboard isn't in there,
+  beside the identity, where only Windows and administrators can change it. What an agent types with the keyboard or into a running task isn't in there,
   only how much, because it can be a password. What can't be written down doesn't happen. At 20 MB the file is put aside and
   the one before goes, and nobody can write more than 2 MB an hour, so older entries stay for ten hours at least.
 - **Trust.** The service takes nothing from the guest but short lines in a fixed form, and never waits for it. The
@@ -750,8 +752,9 @@ each PC that brings something.
 - **Read receipts.** Opening a conversation or answering a bubble marks the incoming IDs shown there as read. Peers advertise support
   per message. PCs deliver receipts on the Messenger channel and phones exchange them during fetch. Unacknowledged receipts retry by ID.
   The last message in a group shows one check while queued, two on delivery and two blue checks on confirmed read. Errors stay visible.
-- **Files** arrive in a folder of their own and only then move to the desktop, under a free name. A copy that broke off goes on. Nothing is ever
-  opened or replaced, and Windows asks before it runs a program that came this way. What can't arrive holds up nothing else.
+- **Files** arrive in a folder of their own and only then move to the desktop, under a free name. A copy that broke off goes on, and a folder
+  arrives as it is by then. Nothing is ever opened or replaced. Each file is marked as coming from elsewhere, so Windows asks before it runs a program
+  and Office keeps macros out. 5 GB of the drive stay free. What can't arrive holds up nothing else.
 - **A phone** writes in the same way. Nobody can call it, so as long as its app is open it keeps a line to every PC that is on and asks for what waits there
   (`fetch`). The PC answers as soon as there is something, or after 20 seconds without. The phone names the last text it got with its next question, and only
   then that one counts as sent. Files go both ways as between PCs. What arrives on the phone lies in its Downloads, once all of it is there. What it
@@ -763,7 +766,7 @@ the others follow.
 
 - **The wish.** On "My Hive" someone asks all PCs for the version of this one. That is a signed change to the Hive like any other, so it needs the
   same rights and password, reaches PCs that were off, and of two at the same time every PC picks the same one. It names the hash of the
-  signed list of files and all features of that version. Each PC follows with the features it has. A PC whose user installs a version by hand has settled all wishes it knew. One that it hears
+  signed list of files and all features of that version. Each PC follows with the features it has. A PC whose user installs another version by hand has settled all wishes it knew. One that it hears
   of later still counts, because it was meant for every PC.
   A wish that was made beside new rules for the Hive, or beside the removal of whoever made it, doesn't count. Otherwise someone could pretend not to know them.
 - **Fetching.** Each launcher does that for its own PC while nobody streams or works there from another PC. The feature's program takes the version

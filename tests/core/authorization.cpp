@@ -1,3 +1,4 @@
+#include "check.h"
 #include "management.h"
 #include "identity.h"
 #include <cstdio>
@@ -6,13 +7,7 @@
 using namespace chubby;
 using Json = nlohmann::json;
 
-#define CHECK(test) do { if (!(test)) throw std::runtime_error("Failed: " #test); } while (0)
 
-static void rejected(auto fn) {
-  try { fn(); }
-  catch (const std::exception &) { return; }
-  throw std::runtime_error("Accepted invalid policy or proof");
-}
 
 int main() try {
   const auto alice = device_id(generate_key().get()), bob = device_id(generate_key().get());

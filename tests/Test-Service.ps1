@@ -69,13 +69,10 @@ try {
     if ($LASTEXITCODE) { throw "Installation failed with $LASTEXITCODE" }
     $service = Get-CimInstance Win32_Service -Filter "Name='$name'"
     Assert ($service.StartName -eq 'LocalSystem' -and $service.StartMode -eq 'Manual' -and $service.State -eq 'Stopped') 'one service, started on demand'
-    $refused = try { Set-Content "$program/probe.txt" 'x'; $false } catch { $true }
-    Assert $refused 'a normal program cannot change the installed files'
-    $hidden = try { $null = Get-ChildItem "$program/features/Host/config" -ErrorAction Stop; $false } catch { $true }
-    Assert $hidden 'a normal program cannot read the host key folder'
+    Assert (Test-Closed { Set-Content "$program/probe.txt" 'x' -ErrorAction Stop }) 'a normal program cannot change the installed files'
+    if ($Selection -band 256) { Assert (Test-Closed { Get-ChildItem "$program/features/Host/config" -ErrorAction Stop }) 'a normal program cannot read the host key folder' }
     $identity = "$(Split-Path $program)/device"
-    $hidden = try { $null = Get-ChildItem $identity -ErrorAction Stop; $false } catch { $true }
-    Assert $hidden 'a normal program cannot read the identity of this PC'
+    Assert (Test-Closed { Get-ChildItem $identity -ErrorAction Stop }) 'a normal program cannot read the identity of this PC'
     Assert (!(Test-Path "$program/household.bin")) 'no invitation in the program folder'
     $rules = @(Get-NetFirewallRule -Group $name)
     Assert ($rules.Count -eq 4 -and !($rules | Where-Object { $_.Direction -ne 'Inbound' -or ($_ | Get-NetFirewallAddressFilter).RemoteAddress -ne 'LocalSubnet' })) 'firewall rules for PCs in the same network only'
@@ -209,6 +206,8 @@ try {
     Assert (!$state.playing -and !$state.streams.Count) "a PC that asks lets nobody in while its window is closed ($($state.error))"
     $again = Start-Pc $program 'run',"$data/device"
     if (!(Send $again @{op='setRule';id='';rule='instant';password=''}).ok) { throw 'Cannot set the rule' }
+    if (!(Send $viewer $open).ok) { throw 'Connection refused' }
+    if (!(Wait-State $viewer { param($s) $s.playing -or $s.error } 'No picture').playing) { throw 'No stream to end' }
     $again.StandardInput.WriteLine('{"op":"quit"}')
     Wait-Service Stopped
     $null = Wait-State $viewer { param($s) !$s.streams.Count } 'Still connected'
@@ -264,13 +263,13 @@ try {
         if (Test-Path "$program/Runner.exe") {
             $outside = "$guest-Runner.exe"
             Copy-Item "$program/Runner.exe" $outside
-            $refused = try { Invoke-Elevated $outside "--remove-system $Selection $name"; $false } catch { $true }
+            $refused = Start-Elevated $outside "--remove-system $Selection $name"
             Remove-Item $outside
             Assert ($refused -and (Test-Path "$program/Runner.exe")) 'removal with administrator rights only runs from the protected folder'
             # A program that works in the folder keeps Windows from removing it. The next try must still work.
             $busy = Start-Process cmd.exe -ArgumentList '/c ping -n 60 127.0.0.1' -WorkingDirectory "$program/client" -WindowStyle Hidden -PassThru
             Start-Sleep -Milliseconds 500
-            $failed = try { Invoke-Elevated "$program/Runner.exe" "--remove-system $Selection $name"; $false } catch { $true }
+            $failed = Start-Elevated "$program/Runner.exe" "--remove-system $Selection $name"
             Get-CimInstance Win32_Process -Filter "ParentProcessId=$($busy.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
             $busy.WaitForExit()
             Assert ($failed -and (Test-Path "$program/Runner.exe")) 'a removal that got stuck can be repeated'

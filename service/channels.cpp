@@ -250,6 +250,11 @@ namespace chubby {
     channels.tell_companions();
   }
 
+  bool Channels::busy() {
+    std::lock_guard lock(mutex);
+    return std::ranges::any_of(programs, [](const auto &entry) { return entry.second && !entry.second->tasks.empty(); });
+  }
+
   Json Channels::status() {
     check();
     auto working = Json::array();

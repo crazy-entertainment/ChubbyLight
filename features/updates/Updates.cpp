@@ -42,6 +42,13 @@ namespace {
         require(CreateProcessW(program.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &start, &child), "This version can't be read");
         chubby::LocalHandle process(child.hProcess), thread(child.hThread);
         writer.reset();
+        // It reads files that can be on a slow disk, but it always ends.
+        const std::jthread patience([&process](std::stop_token stop) {
+            std::mutex mutex;
+            std::unique_lock lock(mutex);
+            std::condition_variable_any().wait_for(lock, stop, std::chrono::minutes(10), [] { return false; });
+            if (!stop.stop_requested()) TerminateProcess(process.get(), 1);
+        });
         std::string said;
         char buffer[4096];
         for (DWORD count = 0; ReadFile(read, buffer, sizeof(buffer), &count, nullptr) && count;) said.append(buffer, count);
@@ -204,8 +211,12 @@ namespace {
         };
         bool ready = complete();
         if (!ready) {
-            fs::remove_all(place / "own", error);
-            take(place / "own", mask, [](const json &part, const fs::path &folder) { pack(part, folder / package); });
+            for (const auto &[name, version] : {std::pair{"own", current()}, {"own-previous", current().parent_path() / "previous"}}) {
+                fs::remove_all(place / name, error);
+                const auto there = versionIn(version);
+                if (there.is_object() && there.at("list") == wanted.at("list"))
+                    take(place / name, there.at("features").get<unsigned>() & mask, [](const json &part, const fs::path &folder) { pack(part, folder / package); });
+            }
             ready = complete();
         }
         for (const auto &peer : order.at("from")) {

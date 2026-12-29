@@ -23,7 +23,7 @@ protected:
     // Whether this PC was part of a Hive before, with the program now removed.
     static bool known();
     // Which features the installed version has, as far as anything still says so.
-    static int installedFeatures();
+    static int installedFeatures(const QByteArray &answer);
     // Installs this file here. The Hive and the settings of this PC stay as they are. Windows asks the user first.
     static QString update(const QString &file, const QString &mask);
     static int installSystem(const QString &file, const QString &mask);
