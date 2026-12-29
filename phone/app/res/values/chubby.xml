@@ -1,0 +1,8 @@
+<resources>
+    <color name="chubby_night">#101116</color>
+    <color name="chubby_icon">#2a2250</color>
+    <style name="Chubby" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/chubby_night</item>
+        <item name="android:colorBackground">@color/chubby_night</item>
+    </style>
+</resources>

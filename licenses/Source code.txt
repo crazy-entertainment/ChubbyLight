@@ -1,0 +1,25 @@
+The source code of ChubbyLight, Sunshine and Moonlight as they are in this program, with the scripts to build it:
+https://github.com/crazy-entertainment/ChubbyLight, under the tag of the release
+
+The source code of everything else, in the versions used here. If one of them is ever gone, ask at
+https://github.com/crazy-entertainment/ChubbyLight/issues and you get a copy.
+
+In the host
+  FFmpeg, x264, x265, SVT-AV1, hdr10plus_tool   https://github.com/LizardByte/build-deps/tree/v2026.910.121303 (its submodules, patches and build scripts)
+  Boost 1.89.0, also in the service             https://archives.boost.io/release/1.89.0/source/
+
+In the viewer
+  FFmpeg, SDL 2 and 3, SDL_ttf, dav1d, libplacebo, Opus, OpenSSL
+                                                https://github.com/moonlight-stream/moonlight-qt-deps/tree/v19 (its build scripts name the sources)
+
+In the program window
+  Qt 6.12.0                                     https://download.qt.io/official_releases/qt/6.12/6.12.0/
+
+From MSYS2, each as mingw-w64-<name>-<version>.src.tar.zst in https://repo.msys2.org/mingw/sources/
+  brotli 1.2.1-2                                curl 8.24.0-1             crt, headers, winpthreads 14.0.0.r777.g38da246f8-2
+                                                gcc 16.2.0-7              libiconv 1.19.1-1
+  libidn2 2.3.8-5                               libpsl 0.23.3-1           libssh2 1.11.1-4
+  libunistring 1.5-1                            libvpl 2.17.0-1           MinHook 1.3.4-2
+  miniupnpc 2.3.5-1                             nlohmann-json 3.12.0-1    openssl 4.1.1-2
+  opus 1.6.1-2                                  svt-av1 4.3.1-1           zlib 1.4-3
+  zstd 1.6.0-1

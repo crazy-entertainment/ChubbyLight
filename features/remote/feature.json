@@ -1,0 +1,6 @@
+{
+  "name": "Remote",
+  "bit": 4,
+  "needs": ["Host", "Viewer"],
+  "about": "The other PC’s own screens stay off while you stream. It needs the SudoVDA driver there."
+}

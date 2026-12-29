@@ -1,0 +1,7 @@
+{
+  "name": "Shared control",
+  "bit": 16,
+  "needs": ["Host", "Viewer"],
+  "recommended": true,
+  "about": "A watched PC shows who is watching and who moves the mouse."
+}

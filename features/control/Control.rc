@@ -1,0 +1,4 @@
+// The launcher page of this feature. The launcher reads it out of this file.
+PAGE RCDATA "Control.qml"
+// It shows the user of a watched PC who is watching, see service/features.h.
+WATCHED RCDATA { "1" }

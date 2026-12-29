@@ -1,0 +1,6 @@
+chubby_feature(Messenger Messenger.cpp Preview.cpp Record.cpp Waveform.cpp ../../core/web_card.cpp Store.cpp)
+target_link_libraries(Messenger PRIVATE feature_io user32 advapi32 shell32 shlwapi ole32 gdi32 crypt32 ws2_32 winhttp windowscodecs winmm mfplat mfreadwrite mfuuid delayimp)
+target_link_options(Messenger PRIVATE /DELAYLOAD:mfplat.dll /DELAYLOAD:mfreadwrite.dll)
+add_executable(messenger-test ../../tests/features/messenger.cpp ../../core/web_card.cpp)
+chubby_program(messenger-test)
+target_link_libraries(messenger-test PRIVATE feature_io advapi32)

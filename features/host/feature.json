@@ -1,0 +1,6 @@
+{
+  "name": "Host",
+  "bit": 256,
+  "recommended": true,
+  "about": "Your other devices can see and control this PC, under the rules you set here."
+}

@@ -1,0 +1,8 @@
+chubby_feature(Microphone Microphone.cpp Sound.cpp)
+target_link_libraries(Microphone PRIVATE feature_io user32 advapi32 shell32 ole32 newdev)
+add_executable(microphone-test ../../tests/features/microphone.cpp Sound.cpp)
+chubby_program(microphone-test)
+target_link_libraries(microphone-test PRIVATE feature_io user32 advapi32 ole32 winmm)
+foreach(part Microphone microphone-test)
+  target_include_directories(${part} SYSTEM PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/sunshine/src/platform/windows")
+endforeach()

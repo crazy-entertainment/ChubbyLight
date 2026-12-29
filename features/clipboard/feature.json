@@ -1,0 +1,7 @@
+{
+  "name": "Copy and paste",
+  "bit": 2,
+  "needs": ["Host", "Viewer"],
+  "recommended": true,
+  "about": "Copy on one PC, paste on the other: texts, pictures and files."
+}

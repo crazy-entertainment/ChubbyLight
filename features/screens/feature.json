@@ -1,0 +1,7 @@
+{
+  "name": "Multiple screens",
+  "bit": 8,
+  "needs": ["Host", "Viewer"],
+  "recommended": true,
+  "about": "Watch several screens of a PC at the same time."
+}

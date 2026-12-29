@@ -1,0 +1,7 @@
+{
+  "name": "Microphone",
+  "bit": 32,
+  "needs": ["Host", "Viewer"],
+  "recommended": true,
+  "about": "Programs on the PC you watch hear your voice."
+}

@@ -1,0 +1,10 @@
+QT += quick quickcontrols2 concurrent
+CONFIG += c++20
+QMAKE_CXXFLAGS += /utf-8
+CONFIG -= debug_and_release
+TARGET = PrepareUI
+win32:RC_ICONS = ui/art/ChubbyLight.ico
+HEADERS += Common.h SetupWindow.h
+SOURCES += Common.cpp SetupWindow.cpp Prepare.cpp
+RESOURCES += setup.qrc prepare.qrc
+LIBS += -lcomdlg32 -luser32 -lole32 -lshell32 -ladvapi32

@@ -1,0 +1,12 @@
+# The household ChubbyLight.exe and its keys must never be committed.
+*.exe
+*.pfx
+*.pem
+*.key
+
+# Approved project documentation.
+!/docs/ARCHITECTURE.md
+!/docs/BUILDING.md
+
+# Kotlin leaves its sessions there while it builds.
+/phone/.kotlin/

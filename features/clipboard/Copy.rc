@@ -1,0 +1,4 @@
+// The launcher page of this feature. The launcher reads it out of this file.
+PAGE RCDATA "Copy.qml"
+// It accompanies streams, see service/features.h.
+COMPANION RCDATA { "1" }

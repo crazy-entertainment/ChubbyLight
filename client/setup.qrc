@@ -1,0 +1,20 @@
+<RCC>
+  <qresource prefix="/">
+    <file>ui/qmldir</file>
+    <file>ui/Label.qml</file>
+    <file>ui/Look.qml</file>
+    <file>ui/Picker.qml</file>
+    <file>ui/SetupFrame.qml</file>
+    <file>ui/SetupField.qml</file>
+    <file>ui/SetupLabel.qml</file>
+    <file>ui/SetupParagraph.qml</file>
+    <file>ui/art/home.png</file>
+    <file>ui/art/ChubbyLight.svg</file>
+    <file>ui/art/night.png</file>
+    <file>ui/art/settings.png</file>
+    <file>ui/SetupChoice.qml</file>
+    <file>ui/SetupRule.qml</file>
+    <file>ui/SetupPassword.qml</file>
+    <file>ui/SetupRows.qml</file>
+  </qresource>
+</RCC>

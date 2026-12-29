@@ -1,0 +1,27 @@
+// The phone as a member of the Hive. It has no pages and knows nothing of Moonlight, only its OpenSSL is used here too.
+plugins { id 'com.android.library' }
+
+android {
+    namespace 'chubby.hive'
+    compileSdk 37
+    ndkVersion '29.0.14206865'
+    defaultConfig {
+        // The first Android that speaks TLS 1.3, the only one the PCs of a Hive accept.
+        minSdk 29
+        testInstrumentationRunner 'chubby.hive.Join'
+        externalNativeBuild { cmake { arguments "-DENGINE=$engine", "-DJSON_DIR=$json", '-DANDROID_STL=c++_static' } }
+    }
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            buildStagingDirectory "$buildFolder/native"
+        }
+    }
+    sourceSets { androidTest { kotlin.srcDir '../../tests/phone/hive' } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies { implementation 'androidx.core:core:1.19.0' }

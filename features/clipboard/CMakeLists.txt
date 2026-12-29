@@ -1,0 +1,5 @@
+chubby_feature(Copy Copy.cpp Clipboard.cpp Pasted.cpp Link.cpp)
+target_link_libraries(Copy PRIVATE feature_io user32 advapi32 shell32 shlwapi ole32)
+add_executable(copy-test ../../tests/features/copy.cpp)
+chubby_program(copy-test)
+target_link_libraries(copy-test PRIVATE feature_io user32 gdi32 advapi32 shell32 shlwapi ole32 ws2_32)

@@ -1,0 +1,5 @@
+// The launcher page of this feature. The launcher reads it out of this file.
+PAGE RCDATA "Messenger.qml"
+// Every PC of the Hive may use it until the user takes that away, see service/features.h.
+EVERYONE RCDATA { "1" }
+RECEIVE RCDATA { "1" }

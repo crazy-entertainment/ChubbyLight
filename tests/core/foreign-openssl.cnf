@@ -1,0 +1,10 @@
+# Fails every OpenSSL call of a program that reads it.
+config_diagnostics = 1
+openssl_conf = foreign
+[foreign]
+providers = modules
+[modules]
+foreign = module
+[module]
+module = Z:/ChubbyLight/does-not-exist.dll
+activate = 1

@@ -1,0 +1,14 @@
+ChubbyLight is free software under the GNU General Public License, version 3. You may use, study, change and share it under its terms.
+It comes without any warranty.
+
+ChubbyLight is built on Sunshine 2026.914.233613 by LizardByte (host) and Moonlight 6.2.0 by the Moonlight Game Streaming Project (viewer).
+Both have been changed for it since December 2026, and so has libvirtualhid, a part of Sunshine. The other libraries are unchanged.
+ChubbyLight is not made or endorsed by any of them.
+
+The FFmpeg in the host contains x264 and x265 and is therefore under the GNU GPL. The one in the viewer is under the GNU LGPL.
+Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved.
+Qt is used under the GNU LGPL, version 3. You can change it and build ChubbyLight with your own Qt, see docs/BUILDING.md in the source code. An
+installed ChubbyLight checks the files of its features against the key it was built with, so build it with a key of your own.
+The GCC runtime is used under its Runtime Library Exception. The statistics can use the font Mode Seven by Andrew Bulhak.
+
+"Source code" names every version and where its source code is.

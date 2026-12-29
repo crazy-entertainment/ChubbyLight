@@ -1,0 +1,2 @@
+// The launcher page of this feature. The launcher reads it out of this file.
+PAGE RCDATA "Agents.qml"

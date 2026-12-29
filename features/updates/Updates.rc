@@ -1,0 +1,6 @@
+// The launcher page of this feature. The launcher reads it out of this file.
+PAGE RCDATA "Updates.qml"
+// Every PC of the Hive may use it until the user takes that away, see service/features.h.
+EVERYONE RCDATA { "1" }
+// The service takes new versions from it.
+INSTALLS RCDATA { "1" }

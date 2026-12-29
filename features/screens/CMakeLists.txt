@@ -1,0 +1,12 @@
+# Everything of the feature "Multiple screens" ends up in this one library. Setup adds it if the feature is ticked.
+add_library(Screens MODULE Screens.cpp Screens.rc)
+set_target_properties(Screens PROPERTIES OUTPUT_NAME "${feature}" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/features")
+add_executable(screens-test ../../tests/screens/screens.cpp)
+add_test(NAME screens COMMAND screens-test)
+foreach(part Screens screens-test)
+  target_compile_features(${part} PRIVATE cxx_std_20)
+  target_compile_definitions(${part} PRIVATE UNICODE SDL_MAIN_HANDLED)
+  target_include_directories(${part} SYSTEM PRIVATE "${CMAKE_BINARY_DIR}/include" "${deps}/include/x64" "${deps}/include/x64/SDL2")
+  target_link_libraries(${part} PRIVATE "${deps}/lib/x64/SDL2.lib" user32 gdi32)
+endforeach()
+set_source_files_properties(Screens.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Screens.qml")

@@ -1,0 +1,7 @@
+chubby_feature(Remote Remote.cpp layout.cpp)
+add_executable(remote-test ../../tests/remote/layout.cpp layout.cpp)
+chubby_program(remote-test)
+foreach(part Remote remote-test)
+  target_link_libraries(${part} PRIVATE cfgmgr32 user32)
+endforeach()
+add_test(NAME remote COMMAND remote-test)

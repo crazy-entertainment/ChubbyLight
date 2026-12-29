@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application' version '9.4.0' apply false
+    id 'com.android.library' version '9.4.0' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10' apply false
+}
+
+// Nothing that is built lands between the sources.
+allprojects { layout.buildDirectory = file("$buildFolder/$name") }
+
+// Moonlight's project becomes ChubbyLight.
+project(':app') {
+    plugins.withId('com.android.application') {
+        apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+        android {
+            buildFeatures { compose = true }
+            sourceSets {
+                main {
+                    kotlin.srcDir "$rootDir/app/kotlin"
+                    res.srcDir "$rootDir/app/res"
+                    assets.srcDir "$rootDir/app/assets"
+                    assets.srcDir "$rootDir/../client/ui/art"
+                }
+                androidTest { kotlin.srcDir "$rootDir/../tests/phone/app" }
+                // It comes before Moonlight's own.
+                nonRoot.manifest.srcFile "$rootDir/app/AndroidManifest.xml"
+            }
+        }
+        // After Moonlight's own settings.
+        androidComponents.finalizeDsl { app ->
+            app.defaultConfig {
+                // See hive/build.gradle.
+                minSdk = 29
+                versionName = '0.1'
+                versionCode = 1
+                testInstrumentationRunner = 'chubby.phone.Touch'
+            }
+            app.productFlavors.getByName('nonRoot').applicationId = 'com.crazyentertainment.chubbylight'
+            app.buildTypes.each { it.applicationIdSuffix = null }
+        }
+        androidComponents.beforeVariants(androidComponents.selector().withFlavor('root', 'root')) { it.enable = false }
+        dependencies {
+            implementation project(':hive')
+            implementation 'androidx.activity:activity-compose:1.13.1'
+            implementation 'androidx.compose.foundation:foundation:1.11.4'
+            implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+        }
+    }
+}

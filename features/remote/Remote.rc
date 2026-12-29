@@ -1,0 +1,3 @@
+// The launcher page of this feature. The launcher reads it out of this file.
+PAGE RCDATA "Remote.qml"
+SCREENS RCDATA { "1" }

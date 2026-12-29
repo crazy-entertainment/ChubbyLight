@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What differs from Moonlight's manifest. Its own pages are gone, only the stream stays. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application
+        android:label="ChubbyLight"
+        android:icon="@mipmap/chubbylight"
+        android:theme="@style/Chubby"
+        android:isGame="false"
+        android:allowBackup="false"
+        tools:replace="android:icon,android:theme,android:isGame,android:allowBackup"
+        tools:remove="android:banner">
+
+        <activity
+            android:name="chubby.phone.Main"
+            android:exported="true"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenLayout|orientation|screenSize|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- As Moonlight declares its own stream page, which ours is made of. -->
+        <activity
+            android:name="chubby.phone.Stream"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection"
+            android:noHistory="true"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:enableOnBackInvokedCallback="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:theme="@style/StreamTheme"
+            android:preferMinimalPostProcessing="true">
+            <meta-data android:name="WindowManagerPreference:FreeformWindowSize" android:value="system-default" />
+            <meta-data android:name="WindowManagerPreference:FreeformWindowOrientation" android:value="landscape" />
+            <meta-data android:name="com.nvidia.immediateInput" android:value="true" />
+            <meta-data android:name="com.nvidia.rawCursorInput" android:value="true" />
+        </activity>
+        <activity android:name="com.limelight.Game" tools:node="remove" />
+
+        <activity android:name="com.limelight.PcView" tools:node="remove" />
+        <activity android:name="com.limelight.AppView" tools:node="remove" />
+        <activity android:name="com.limelight.ShortcutTrampoline" tools:node="remove" />
+        <activity android:name="com.limelight.HelpActivity" tools:node="remove" />
+        <activity android:name="com.limelight.preferences.StreamSettings" tools:node="remove" />
+        <activity android:name="com.limelight.preferences.AddComputerManually" tools:node="remove" />
+        <service android:name="com.limelight.discovery.DiscoveryService" tools:node="remove" />
+        <service android:name="com.limelight.computers.ComputerManagerService" tools:node="remove" />
+        <provider android:name="com.limelight.PosterContentProvider" android:authorities="poster.${applicationId}" tools:node="remove" />
+        <!-- Our page shows the camera itself. -->
+        <activity android:name="com.journeyapps.barcodescanner.CaptureActivity" tools:node="remove" />
+    </application>
+</manifest>

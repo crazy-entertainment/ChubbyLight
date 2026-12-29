@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file>ui/Prepare.qml</file>
+    <file>ui/art/files.png</file>
+  </qresource>
+</RCC>

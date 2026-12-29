@@ -1,0 +1,18 @@
+// The app on the phone: Moonlight for Android as it is, and next to it what only ChubbyLight has. Moonlight's own project is ":app", from the
+// untouched original given with -Pengine=<folder>. Everything ChubbyLight changes about it is in build.gradle and app/AndroidManifest.xml.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = 'https://jitpack.io' }
+    }
+}
+rootProject.name = 'ChubbyLight'
+include ':hive', ':app'
+project(':app').projectDir = file("${providers.gradleProperty('engine').get()}/app")
