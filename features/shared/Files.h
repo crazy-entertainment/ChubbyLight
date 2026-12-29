@@ -28,7 +28,9 @@ namespace files {
     // how many files and bytes arrived, and what was left out and why.
     nlohmann::json send(Talk &talk, const std::filesystem::path &source,
                         const std::function<void(uint64_t)> &advanced = {});
-    // The receiver knows the name, and takes nothing else. It stops if all files together are larger than the limit. With "only"
-    // nothing else stays in that folder, such as what an earlier try left there.
-    nlohmann::json receive(Talk &talk, const std::filesystem::path &folder, const std::string &name, uint64_t limit = UINT64_MAX, bool only = false);
+    // The receiver knows the name, and takes nothing else. It stops if all files together are larger than the limit. With "spare" the
+    // folder is there for this alone: that much of the drive stays free, and nothing else stays there, such as what an earlier try left.
+    nlohmann::json receive(Talk &talk, const std::filesystem::path &folder, const std::string &name, uint64_t limit = UINT64_MAX, uint64_t spare = 0);
+    // Whether this many bytes fit on that drive and leave as much as "spare".
+    bool fits(const std::filesystem::path &folder, uint64_t size, uint64_t spare);
 }

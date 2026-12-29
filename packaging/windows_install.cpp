@@ -287,7 +287,8 @@ void installWindows(const std::wstring &name, const std::wstring &selection, con
     };
     // The identity of this PC. It stays across updates.
     createProtected(base / identity, closed);
-    if (const auto owner = base / identity / L"owner"; fs::exists(base / identity / L"profile.bin") && !fs::exists(owner))
+    // Whoever installs it on a PC without one also brings that identity. Another user could be at the screen first.
+    if (const auto owner = base / identity / L"owner"; !fs::exists(base / identity / L"profile.bin") || !fs::exists(owner))
         require(bool(std::wofstream(owner) << user << std::flush), "Cannot set the owner of this PC");
 
     // Other PCs may be counting on this one. Whatever comes of this, the service runs again afterwards if it did before.

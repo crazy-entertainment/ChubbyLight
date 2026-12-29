@@ -103,7 +103,10 @@ try {
         Start-Sleep -Seconds ($Stream ? 15 : 3)
         if (!(Edit-Hive @{op='remove'; id=$member.id}).ok) { throw 'Cannot remove the phone' }
     }
-    if (!$phone.WaitForExit(40000)) { throw 'The phone does not finish' }
+    if (!$phone.WaitForExit(40000)) {
+        $phone.Kill()
+        throw "The phone does not finish. It got this far:`n$($report.Result)"
+    }
     $report.Result.Split("`n") | Where-Object { $_.Trim() } | ForEach-Object { $_.TrimEnd() }
     if ($report.Result -notmatch '(?m)^DONE') { throw 'The phone failed' }
 } finally {

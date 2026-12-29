@@ -1227,7 +1227,7 @@ namespace chubby {
       // The identity comes from the user who set this PC up, as soon as they are there. Never make a new one here.
       const auto start = GetTickCount64();
       while (!fs::exists(directory / L"profile.bin")) {
-        if (user_token()) take_over(user_folder(argv[2]) / "device", directory);
+        if (user_token() && theirs(directory)) take_over(user_folder(argv[2]) / "device", directory);
         if (fs::exists(directory / L"profile.bin")) break;
         if (closes(1000) || (!starts_with_windows(argv[2]) && GetTickCount64() - start > 30000)) return quit;
       }

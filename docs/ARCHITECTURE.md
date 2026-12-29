@@ -188,6 +188,8 @@ keeps the household tidy. It is no protection from a member who attacks it. A ne
 Replacing it invalidates old invitations once a PC learns of the change.
 Software updates and rollbacks require an explicit action, see "Hive updates".
 
+A PC keeps up to 64 channels for features open, at most 24 of them for one other PC.
+
 PCs exchange missing changes on reconnect. The history holds up to 4,096
 changes. Any member can add some, so near that end only changes that manage the
 Hive still count, and a member that fills it can always be removed. Before a Hive can reach that, replace the ceiling with authenticated
@@ -423,7 +425,7 @@ The identity belongs to the PC, not to a Windows user. It lies in `Program Files
 together with the rules of this PC, encrypted for Windows itself and closed to everyone else. It stays
 there across updates and even after an uninstallation, or the PC would be a stranger to its Hive. The
 settings of the launcher stay with the Windows user in `%LOCALAPPDATA%\ChubbyLight`. Setup still creates the
-identity there, with the user's rights. The service takes it over as soon as that user is at the PC, and
+identity there, with the user's rights. The installation writes down who that is. The service takes it over as soon as that user is at the PC, and
 no copy stays behind that their programs could read. The same happens with PCs from before this change.
 The service never makes an identity up.
 
@@ -754,7 +756,7 @@ each PC that brings something.
   The last message in a group shows one check while queued, two on delivery and two blue checks on confirmed read. Errors stay visible.
 - **Files** arrive in a folder of their own and only then move to the desktop, under a free name. A copy that broke off goes on, and a folder
   arrives as it is by then. Nothing is ever opened or replaced. Each file is marked as coming from elsewhere, so Windows asks before it runs a program
-  and Office keeps macros out. 5 GB of the drive stay free. What can't arrive holds up nothing else.
+  and Office keeps macros out. 5 GB of the drive stay free, however many send at once. What can't arrive holds up nothing else.
 - **A phone** writes in the same way. Nobody can call it, so as long as its app is open it keeps a line to every PC that is on and asks for what waits there
   (`fetch`). The PC answers as soon as there is something, or after 20 seconds without. The phone names the last text it got with its next question, and only
   then that one counts as sent. Files go both ways as between PCs. What arrives on the phone lies in its Downloads, once all of it is there. What it

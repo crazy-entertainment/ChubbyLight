@@ -352,6 +352,20 @@ class Join : Instrumentation() {
             say("path" to path, "size" to 3, "time" to 7)
             check(gone, "nothing leads out of there: $path")
         }
+        Line().run {
+            offer("D".repeat(36), folder)
+            hear()
+            say("path" to "$folder/less.txt", "size" to -5, "time" to 7)
+            check(gone, "no file is smaller than nothing")
+        }
+        Line().run {
+            offer("D".repeat(36), folder)
+            hear()
+            say("path" to "$folder/huge.bin", "size" to Long.MAX_VALUE, "time" to 7)
+            check(hear().optBoolean("skip"), "what can never fit is not even started")
+            say("end" to true)
+            check(hear().getInt("files") == 0 && !hear().getBoolean("ok"), "and leaves nothing behind")
+        }
         listOf(mine.getValue("Download/$folder/Day 1/a.txt"), mine.getValue("Download/$folder/film.mp4"),
             mine.getValue("Download/$folder (2)/b.txt"), Uri.parse(taking.with(pc.id)[1].file)
         ).forEach { downloads.delete(it, null, null) }

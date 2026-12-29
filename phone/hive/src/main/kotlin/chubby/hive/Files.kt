@@ -65,19 +65,24 @@ internal class Files(private val app: Context) {
         val place = File(all, id).apply { mkdirs() }
         val parts = LinkedHashMap<String, File>()
         val skipped = JSONArray()
+        var entries = 0
+        var staged = 0L
         while (true) {
             val entry = input.words()
             if (entry.has("end")) break
+            if (++entries > 20_000) throw IOException("The PC sent too much")
             if (entry.has("skipped")) skipped.put(entry.getString("skipped"))
             if (!entry.has("size")) continue
             val path = entry.getString("path")
             if ((path != name && !path.startsWith("$name/")) || path.split('/').any { it.isEmpty() || it == "." || it == ".." } || TRICKS.containsMatchIn(path)) throw IOException("The PC sent something else")
             val size = entry.getLong("size")
+            if (size < 0) throw IOException("The PC sent nonsense")
             // Its name says which version of which file it belongs to.
             val part = File(place, "${digest(path.toByteArray())}.$size-${entry.getLong("time")}")
             if (size < LARGE || part.length() > size) part.delete()
-            // It is there twice for a moment, and Android needs some room itself.
-            if (size >= LARGE && 2 * size - part.length() > place.usableSpace - 500 * LARGE) {
+            // All of it is there twice for a moment, and Android needs some room itself.
+            if (size > place.usableSpace || 2 * size - part.length() + staged > place.usableSpace - 500 * LARGE) {
+                if (size < LARGE) throw IOException("This phone is full")  // It comes without a question.
                 line.say("skip" to true)
                 skipped.put(path)
                 continue
@@ -85,6 +90,7 @@ internal class Files(private val app: Context) {
             if (size >= LARGE) line.say("from" to part.length())
             FileOutputStream(part, true).use { input.pass(size - part.length(), it) }
             parts[path] = part
+            staged += size
         }
         line.say("files" to parts.size, "bytes" to parts.values.sumOf { it.length() }, "skipped" to skipped)
         val there = ArrayList<Uri>()

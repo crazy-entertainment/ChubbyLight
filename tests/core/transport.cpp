@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdio>
 #include <stdexcept>
+#include <thread>
 
 using namespace chubby;
 using namespace std::chrono_literals;
@@ -176,6 +177,29 @@ int main() try {
     CHECK(steps == 3 && updates.size() == 2 && updates[0].at("mouseBy") == "Phone");
     CHECK(!updates[1].contains("mouseBy") && updates[1].at("typingBy") == "Studio");
     std::puts("PASS activity updates share one connection and end when permission ends");
+  }
+  {
+    // One PC that keeps everything open must leave room for the others.
+    std::atomic<int> number = 0;
+    Transport busy(a.get(), local, 0, 0, [&](EVP_PKEY *, const Json &) -> Json { return {{"ok",true},{"number",++number}}; });
+    const Endpoint to{local, busy.port(), alice};
+    const auto third = generate_key();
+    Transport neighbour(third.get(), local, 0, 0, {});
+    std::atomic<int> open = 0;
+    const auto hold = [&](Transport &from, std::stop_token stop, std::atomic<int> &reached) {
+      int updates = 0;
+      try { from.follow(to, {{"op","activity"}}, stop, [&](const Json &) { if (++updates == 3) ++reached; }); }
+      catch (const std::exception &) { /* It ended. */ }
+    };
+    std::vector<std::jthread> greedy;
+    for (int i = 0; i < 30; ++i) greedy.emplace_back([&](std::stop_token stop) { hold(client, stop, open); });
+    std::this_thread::sleep_for(2500ms);
+    CHECK(open == 24);
+    std::atomic<int> guest = 0;
+    std::jthread polite([&](std::stop_token stop) { hold(neighbour, stop, guest); });
+    for (int i = 0; i < 40 && !guest; ++i) std::this_thread::sleep_for(100ms);
+    CHECK(guest == 1);
+    std::puts("PASS one PC cannot take all channels from the others");
   }
   server.stop_listening();
   rejected([&] { client.request(endpoint, alice, body); });

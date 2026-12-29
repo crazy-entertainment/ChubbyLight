@@ -92,7 +92,7 @@ namespace files {
 
         // Takes exactly the rest of this file from the conversation, whatever happens to it here. What is there of a large
         // file stays for the next time, also if something went wrong.
-        void receiveFile(Talk &talk, const fs::path &target, std::string problem, const json &entry, Summary &sum) {
+        void receiveFile(Talk &talk, const fs::path &target, std::string problem, const json &entry, Summary &sum, uint64_t spare) {
             const auto total = entry.at("size").get<uint64_t>(), time = entry.at("time").get<uint64_t>();
             const auto name = entry.at("path").get<std::string>();
             const FILETIME stamp{DWORD(time), DWORD(time >> 32)};
@@ -125,6 +125,8 @@ namespace files {
             for (auto left = total - uint64_t(start.QuadPart); left;) {
                 const auto count = talk.take(bytes.data(), size_t(std::min<uint64_t>(bytes.size(), left)));
                 left -= count;
+                // Someone else can be filling it at the same time.
+                if (spare && !fits(target.parent_path(), count, spare)) throw std::runtime_error("The drive is full");
                 DWORD written = 0;
                 if (!problem.empty() || (WriteFile(file.get(), bytes.data(), DWORD(count), &written, nullptr) && written == count)) continue;
                 problem = windowsError();
@@ -149,6 +151,12 @@ namespace files {
         std::error_code error;
         if (!fs::create_directories(root, error) && !fs::is_directory(root)) throw std::runtime_error("Cannot create the folder " + narrow(folder.wstring()) + ": " + error.message());
         return root;
+    }
+
+    bool fits(const fs::path &folder, uint64_t size, uint64_t spare) {
+        std::error_code error;
+        const auto free = fs::space(folder, error).available;
+        return !error && free >= spare && free - spare >= size;
     }
 
     std::string windowsError() {
@@ -223,12 +231,15 @@ namespace files {
         throw;
     }
 
-    json receive(Talk &talk, const fs::path &folder, const std::string &expected, uint64_t limit, bool only) {
+    json receive(Talk &talk, const fs::path &folder, const std::string &expected, uint64_t limit, uint64_t spare) {
         const auto root = folderFor(folder);
         Summary sum;
         const auto before = [](const fs::path &a, const fs::path &b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; };
         std::set<fs::path, decltype(before)> named(before);
+        size_t entries = 0;
         for (json entry; !(entry = hear(talk)).contains("end");) {
+            // Empty files and folders take space, too.
+            if (spare && (++entries > 100'000 || !fits(root, 0, spare))) throw std::runtime_error("The drive is full");
             if (entry.contains("skipped")) {
                 sum.skip(entry.at("skipped"), entry.at("reason"));
                 continue;
@@ -241,14 +252,14 @@ namespace files {
             named.insert(target);
             if (const auto size = entry.value("size", uint64_t{}); size > limit) throw std::runtime_error("It is too large");
             else limit -= size;
-            if (entry.contains("size")) receiveFile(talk, target, problem, entry, sum);
+            if (entry.contains("size")) receiveFile(talk, target, problem, entry, sum, spare);
             else {
                 std::error_code error;
                 if (problem.empty() && !fs::create_directory(target, error) && !fs::is_directory(target)) problem = "A file has this name";
                 if (!problem.empty()) sum.skip(name, problem);
             }
         }
-        if (only) {
+        if (spare) {
             // What an earlier try left there and the sender has renamed or changed since.
             std::vector<fs::path> old;
             for (const auto &item : fs::recursive_directory_iterator(root)) if (!named.contains(item.path())) old.push_back(item.path());

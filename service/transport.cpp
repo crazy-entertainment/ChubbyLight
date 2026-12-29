@@ -7,6 +7,7 @@
 #include <array>
 #include <chrono>
 #include <cstring>
+#include <map>
 #include <set>
 #include <thread>
 
@@ -134,11 +135,13 @@ namespace chubby {
     Handler handle;
     std::string id;
     ssl::context tls{ssl::context::tls};
+    // These outlive what still runs in "io". One PC alone never takes all channels.
+    unsigned active = 0, channels = 0;
+    std::map<std::string, unsigned> held;
     net::io_context io;
     tcp::acceptor listener{io};
     uint16_t port = 0;
     udp::socket queries{io};
-    unsigned active = 0, channels = 0;
     std::jthread worker;
 
     Impl(EVP_PKEY *key, const std::string &address, uint16_t listenPort, uint16_t discoveryPort, Handler fn):
@@ -184,31 +187,50 @@ namespace chubby {
       Stream stream(std::move(socket), tls);
       co_await stream.async_handshake(ssl::stream_base::server, until(deadline));
       auto key = peer(stream);
-      device_id(key);
+      const auto caller = device_id(key);
       auto request = co_await receive(stream, deadline);
       require(Clock::now() < deadline);
       auto [response, pipe] = handle(key, request);
-      if (pipe && (channels >= 64 || !co_await connected(pipe.get(), deadline))) {
+      bool activity = request.value("op", "") == "activity" && response.value("ok", false);
+      // Taken before anything waits, or several at once would get more than there are.
+      struct Place {
+        Impl &all;
+        const std::string &caller;
+        bool taken = false;
+        bool take() {
+          constexpr unsigned most = 64, each = 24;
+          const auto mine = all.held.find(caller);
+          if (all.channels >= most || (mine != all.held.end() && mine->second >= each)) return false;
+          ++all.channels;
+          ++all.held[caller];
+          return taken = true;
+        }
+        ~Place() {
+          if (!taken) return;
+          --all.channels;
+          if (!--all.held[caller]) all.held.erase(caller);
+        }
+      } place{*this, caller};
+      if ((pipe || activity) && (!place.take() || (pipe && !co_await connected(pipe.get(), deadline)))) {
         pipe.reset();
+        activity = false;
         response = {{"ok",false}};
       }
       co_await send(stream, response, deadline);
-      const bool activity = request.value("op", "") == "activity" && response.value("ok", false);
       if (!pipe && !activity) {
         co_await stream.async_shutdown(until(deadline));
         co_return;
       }
       // Open channels never keep the short requests of streams out.
       const struct Count {
-        unsigned &active, &channels;
-        ~Count() { ++active; --channels; }
-      } count{--active, ++channels};
+        unsigned &active;
+        ~Count() { ++active; }
+      } count{--active};
       if (!activity) {
         co_await join(stream, std::move(pipe));
         co_return;
       }
       // Track the remote pointer without a new handshake per frame. Recheck the lease before each update.
-      if (channels > 64) co_return;
       net::steady_timer timer(co_await net::this_coro::executor);
       auto sent = Clock::now();
       for (;;) {

@@ -567,18 +567,26 @@ static ULONG selectionFrom(std::wstring_view digits) {
 // Another version or other features for this PC, in a file that any program of the user could have changed. So this program, which only administrators can
 // change, checks it, copies it where only they can write and starts it from there. Meanwhile nobody can change either of them. It doesn't wait for the
 // end, because it lies in the folder that is about to be replaced. Whoever asked sees what is installed afterwards.
-static int admit(const fs::path &self, const std::wstring &selection, const std::wstring &name, const fs::path &file, const std::wstring &user) {
-    if (!elevated()) return runElevated(self, L"--admit " + selection + L" " + name + L" \"" + file.wstring() + L"\" " + currentUser());
+static int admit(const fs::path &self, const std::wstring &selection, const std::wstring &name, const fs::path &file, std::wstring user) {
+    if (user.empty()) user = currentUser();
+    if (!elevated()) return runElevated(self, L"--admit " + selection + L" " + name + L" \"" + file.wstring() + L"\" " + user);
     const auto base = programFolder(name), program = base / L"ChubbyLight-update.exe";
     std::error_code error;
     require(fs::equivalent(self, base / L"current" / L"Runner.exe", error), "Only the installed program can do that");
-    const Mapping mine(self), next(file);
-    const auto package = verify(next.data, selectionFrom(selection));
-    require(!user.empty() && package.invitation.empty() && package.built >= readList(mine.data, selectionOf(mine.data)).built, "Not a newer version");
     fs::remove(program, error);  // Not while it runs, as an update of the Hive.
-    create(program, {next.data});
-    const Mapping copy(program);
-    require(std::ranges::equal(copy.data, next.data), "Someone else is updating this PC");
+    {
+        const Mapping next(file);
+        create(program, {next.data});
+    }
+    try {
+        // Only what lies here is checked. Something could still change the other one.
+        const Mapping mine(self), copy(program);
+        const auto package = verify(copy.data, selectionFrom(selection));
+        require(package.invitation.empty() && package.built >= readList(mine.data, selectionOf(mine.data)).built, "Not a newer version");
+    } catch (const std::exception &) {
+        fs::remove(program, error);
+        throw;
+    }
     wchar_t system[MAX_PATH];
     require(GetSystemDirectoryW(system, MAX_PATH), "Cannot leave the program folder");
     auto command = L"\"" + program.wstring() + L"\" --install-system " + selection + L" " + name + L" " + user;

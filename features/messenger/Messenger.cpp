@@ -338,6 +338,19 @@ namespace {
     std::wstring bring(const fs::path &arrived, const fs::path &folder, const std::string &name) {
         wchar_t from[MAX_PATH]{}, to[MAX_PATH]{};
         if (GetVolumePathNameW(arrived.c_str(), from, MAX_PATH) && GetVolumePathNameW(folder.c_str(), to, MAX_PATH) && !_wcsicmp(from, to)) return settle(arrived, folder, name);
+        // One after the other, so each sees the room that is really left. Every PC that sends has a program of its own here.
+        const chubby::LocalHandle turn(CreateMutexW(nullptr, FALSE, L"Local\\ChubbyLight.Bring"));
+        if (!turn) throw std::runtime_error(files::windowsError());
+        const auto got = WaitForSingleObject(turn.get(), INFINITE);
+        if (got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) throw std::runtime_error(files::windowsError());
+        const struct Release {
+            HANDLE lock;
+            ~Release() { ReleaseMutex(lock); }
+        } release{turn.get()};
+        const bool all = fs::is_directory(arrived);
+        uint64_t size = all ? 0 : fs::file_size(arrived);
+        if (all) for (const auto &one : fs::recursive_directory_iterator(arrived)) if (one.is_regular_file()) size += one.file_size();
+        if (!files::fits(folder, size, reserve)) throw std::runtime_error("The drive of the desktop is full");
         const auto beside = folder / wide("~" + new_id());
         if (!fs::create_directory(beside)) throw std::runtime_error("Cannot create the delivery folder");
         const struct Gone {
@@ -465,9 +478,7 @@ namespace {
                     const auto place = files::folderFor(store::folder() / "arriving" / wide(id));
                     // Nobody can fill this drive from elsewhere. Windows needs some of it, too.
                     std::error_code error;
-                    auto free = fs::space(place, error).available;
-                    for (const auto &item : fs::recursive_directory_iterator(place)) if (item.is_regular_file()) free += item.file_size();
-                    files::receive(talk, place, name, error || free < reserve ? 0 : free - reserve, true);
+                    files::receive(talk, place, name, UINT64_MAX, reserve);
                     const auto arrived = place / wide(name);
                     if (!fs::exists(arrived, error)) {
                         talk.say({{"ok",false}});  // It couldn't be read over there.

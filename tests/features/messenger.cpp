@@ -20,6 +20,7 @@ using chubby::LocalPipe;
 #define CHECK(test) do { if (!(test)) throw std::runtime_error("Failed, line " + std::to_string(__LINE__) + ": " #test); } while (0)
 
 static std::wstring program;
+static fs::path elsewhere;  // The desktop of "two" can be on another drive.
 
 template<class Test> static bool soon(Test test) {
     for (const auto end = GetTickCount64() + 5000; GetTickCount64() < end; Sleep(20)) if (test()) return true;
@@ -93,7 +94,8 @@ struct House {
     std::unique_ptr<Child> guest;
     std::thread reader, waiter;
     std::vector<std::jthread> workers;
-    explicit House(const fs::path &folder, unsigned mask = 3) : one(folder / "one"), two(folder / "two"), desktop(folder / "desktop") {
+    explicit House(const fs::path &folder, unsigned mask = 3) : one(folder / "one"), two(folder / "two"), desktop((elsewhere.empty() ? folder : elsewhere / folder.filename()) / "desktop") {
+        fs::create_directories(folder);
         fs::create_directories(desktop);
         SetEnvironmentVariableW(L"CHUBBY_INSTALLATION", name.c_str());
         SetEnvironmentVariableW(L"CHUBBY_DESKTOP", desktop.c_str());
@@ -178,7 +180,8 @@ static void nonsense(House &house, const json &words) {
 }
 
 int wmain(int argc, wchar_t **argv) try {
-    CHECK(argc == 3);
+    CHECK(argc == 3 || argc == 4);
+    if (argc == 4) elsewhere = fs::absolute(argv[3]);
     setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string url = "https://www.example.org/article";
     CHECK(web::eligible(url));

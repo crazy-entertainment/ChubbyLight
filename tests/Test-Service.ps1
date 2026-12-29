@@ -88,6 +88,14 @@ try {
     & $Creator prepare "$data/device" "$guest/invitation.bin" | Out-Host
     if ($LASTEXITCODE) { throw 'Cannot create the test Hive' }
     & "$program/ChubbyService.exe" activate "$data/device" "$guest/invitation.bin" | Out-Host
+    # Whoever installed it brings the identity. Someone else who is at the PC first gets nothing.
+    Invoke-TestChange ChangeOwner
+    Start-Sleep 5
+    Assert (Test-Path "$data/device/profile.bin") 'another Windows user cannot claim a new installation'
+    Invoke-TestChange RestoreOwner
+    for ($i = 0; $i -lt 60 -and (Test-Path "$data/device/profile.bin"); $i++) { Start-Sleep -Milliseconds 250 }
+    Assert (!(Test-Path "$data/device/profile.bin")) 'and the one who installed it does'
+    Invoke-Elevated 'net.exe' "stop $name"
     # The other PC is a copy without a service. It needs a folder it can write to.
     & $Installer --extract $Selection "$guest/app" | Out-Host
     Copy-Item -LiteralPath "$program/Runner.exe" "$guest/app"  # With the signed list, without which it uses no feature.

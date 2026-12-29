@@ -788,6 +788,8 @@ namespace chubby {
     // Screens that are about to change can't be chosen. A session that only uses screens it orders doesn't need them
     // and starts as soon as the previous ones are gone.
     const bool needs_screens = selection.monitors() || selection.orders.empty();
+    // Meanwhile the PC answers nobody else, so it only waits for someone who may see them.
+    if (op == "open" && needs_screens && changing && !(device.stream_epoch(id) && device.allowed(id))) return denied;
     if (op == "open" && needs_screens && !wake.wait_for(lock, 4s, [this] { return !changing; }))
       return {{"ok",false},{"screensChanging",true}};
     const SessionRequest attempt{id, fingerprint, "open"};

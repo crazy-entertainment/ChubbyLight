@@ -333,7 +333,8 @@ class Phone(folder: File, name: String, private val key: String = "ChubbyLight")
     private fun meetAll(some: List<Computer>): Pair<List<Pair<Computer, List<Computer>>>, Boolean> {
         val answers = ConcurrentLinkedQueue<Pair<Computer, List<Computer>>>()
         val no = java.util.concurrent.atomic.AtomicBoolean()
-        some.map { pc -> thread { try { answers += meet(pc) } catch (error: Refused) { no.set(true) } catch (error: Exception) { /* It isn't there. */ } } }.forEach(Thread::join)
+        // A PC that names many others must not keep this phone busy with all of them at once.
+        for (part in some.chunked(32)) part.map { pc -> thread { try { answers += meet(pc) } catch (error: Refused) { no.set(true) } catch (error: Exception) { /* It isn't there. */ } } }.forEach(Thread::join)
         // At home the way through Tailscale would be a detour.
         return answers.sortedBy { it.first.run { address != home } }.distinctBy { it.first.id } to no.get()
     }
@@ -369,7 +370,7 @@ class Phone(folder: File, name: String, private val key: String = "ChubbyLight")
             if (conflict || computers.none { it.id == pc.id }) throw IOException("Hive access paused")
             met[pc.id] = SystemClock.elapsedRealtime()
         }
-        return here to told.optJSONArray("others").objects().map { Computer(it.getString("id"), "", it.getString("address"), it.getInt("port")) }
+        return here to told.optJSONArray("others").objects().take(64).map { Computer(it.getString("id"), "", it.getString("address"), it.getInt("port")) }
             .filter { nearby(it.address) && computers.any { pc -> pc.id == it.id } }
     }
 
